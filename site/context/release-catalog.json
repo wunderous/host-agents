@@ -1,9 +1,9 @@
 {
   "packageName": "@opute/host-agent",
-  "packageVersion": "0.5.6",
-  "releaseChannel": "stable",
-  "catalogRevision": "sha256:6ceca36091c4fc214fac50a643f9dfad87cb4163fb6ebe8b1913a57286e0178c",
-  "toolCount": 138,
+  "packageVersion": "0.5.7",
+  "releaseChannel": "preview",
+  "catalogRevision": "sha256:9a33906cba324661616ed68058fbcba7ede9ec7b5175b4584f68d45b35ca7b36",
+  "toolCount": 139,
   "tools": [
     {
       "name": "apply_manifest",
@@ -4863,6 +4863,58 @@
       }
     },
     {
+      "name": "remove_public_mcp_tunnel",
+      "description": "Stop and remove the Opute-owned cloudflared connector ensure_public_mcp_tunnel installed for one binding, with its unit, token file and verified artifact, after explicit confirmation; unrelated paths are refused.",
+      "effect": "destructive",
+      "idempotent": false,
+      "inputSchema": {
+        "properties": {
+          "artifactSha256": {
+            "pattern": "^(sha256:)?[0-9a-fA-F]{64}$",
+            "type": "string"
+          },
+          "artifactUri": {
+            "format": "uri",
+            "type": "string"
+          },
+          "bindingId": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$",
+            "type": "string"
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "scope": {
+            "enum": [
+              "user",
+              "system"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bindingId",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "title": "Remove public MCP tunnel",
+      "version": 1,
+      "requiresApproval": true,
+      "outputSchema": {
+        "required": [
+          "contractVersion",
+          "ready",
+          "status",
+          "bindingId",
+          "scope",
+          "serviceName",
+          "attempts"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "remove_service_domain",
       "description": "Remove a caller-selected Kubernetes Service domain mapping.",
       "effect": "destructive",
@@ -6160,21 +6212,5 @@
         "type": "object"
       }
     }
-  ],
-  "publishedCanary": {
-    "packageVersion": "0.5.6",
-    "catalogRevision": "sha256:6ceca36091c4fc214fac50a643f9dfad87cb4163fb6ebe8b1913a57286e0178c",
-    "sourceSha": "336f2f01b15c1a767eafb6a1973df61fcf1426d4",
-    "runId": 46126149255,
-    "runAttempt": 1,
-    "checks": {
-      "explicitIdentity": true,
-      "openHealth": true,
-      "invalidTokenRejected": true,
-      "authenticatedDiscovery": true,
-      "authenticatedToolsList": true,
-      "structuredGetHostInfo": true,
-      "readOnly": true
-    }
-  }
+  ]
 }
