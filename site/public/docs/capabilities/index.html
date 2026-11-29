@@ -68,8 +68,8 @@
     <li><a href="/docs/troubleshooting/">Troubleshooting</a></li>
   </ul>
   <h2>Reference</h2>
-  <p><a href="/docs/versions/v0.5.6/capabilities/">Latest verified catalog — v0.5.6</a></p>
-  <p><a href="/docs/previews/v0.5.7/capabilities/">Preview catalog — v0.5.7</a></p>
+  <p><a href="/docs/versions/v0.5.7/capabilities/">Latest verified catalog — v0.5.7</a></p>
+
   <ul>
     <li><a href="/docs/capabilities/" aria-current="page">Capabilities</a></li>
     <li><a href="/docs/configuration/">Configuration</a></li>
@@ -93,10 +93,10 @@
 <main class="doc" id="main-content" lang="en">
 <p class="badge">Reference</p>
 <h1>Capabilities</h1>
-<p class="meta">Published reference for <code><!--email_off-->@opute/host-agent@0.5.6<!--/email_off--></code>. Its read-only package canary passed for catalog revision <code>sha256:6ceca36091c4fc214fac50a643f9dfad87cb4163fb6ebe8b1913a57286e0178c.</code></p>
+<p class="meta">Published reference for <code><!--email_off-->@opute/host-agent@0.5.7<!--/email_off--></code>. Its read-only package canary passed for catalog revision <code>sha256:9a33906cba324661616ed68058fbcba7ede9ec7b5175b4584f68d45b35ca7b36.</code></p>
 <p>Archived release snapshots: <a href="/docs/versions/v0.2.0/capabilities/">v0.2.0</a> · <a href="/docs/versions/v0.2.1/capabilities/">v0.2.1</a> · <a href="/docs/versions/v0.2.2/capabilities/">v0.2.2</a> · <a href="/docs/versions/v0.2.3/capabilities/">v0.2.3</a> · <a href="/docs/versions/v0.3.0/capabilities/">v0.3.0</a> · <a href="/docs/versions/v0.4.0/capabilities/">v0.4.0</a> · <a href="/docs/versions/v0.5.0/capabilities/">v0.5.0</a> · <a href="/docs/versions/v0.5.1/capabilities/">v0.5.1</a> · <a href="/docs/versions/v0.5.2/capabilities/">v0.5.2</a> · <a href="/docs/versions/v0.5.3/capabilities/">v0.5.3</a> · <a href="/docs/versions/v0.5.4/capabilities/">v0.5.4</a> · <a href="/docs/versions/v0.5.5/capabilities/">v0.5.5</a> · <a href="/docs/versions/v0.5.6/capabilities/">v0.5.6</a>.</p>
-<p class="meta">This standalone catalog contains 138 typed descriptors. Each entry shows its declared effect, idempotency, and available JSON schemas. A tool appearing here does not prove that its provider or required host service is ready.</p>
-<p>Catalog revision: <code>sha256:6ceca36091c4fc214fac50a643f9dfad87cb4163fb6ebe8b1913a57286e0178c</code>. Download the allowlisted descriptor snapshot as <a href="/docs/versions/v0.5.6/capabilities/catalog.json">JSON</a>. At runtime, <code>tools/list</code> and <code>get_capability_catalog</code> remain authoritative; refresh them when a client connects.</p>
+<p class="meta">This standalone catalog contains 139 typed descriptors. Each entry shows its declared effect, idempotency, and available JSON schemas. A tool appearing here does not prove that its provider or required host service is ready.</p>
+<p>Catalog revision: <code>sha256:9a33906cba324661616ed68058fbcba7ede9ec7b5175b4584f68d45b35ca7b36</code>. Download the allowlisted descriptor snapshot as <a href="/docs/versions/v0.5.7/capabilities/catalog.json">JSON</a>. At runtime, <code>tools/list</code> and <code>get_capability_catalog</code> remain authoritative; refresh them when a client connects.</p>
 <div class="callout"><strong>Ownership boundary.</strong> Host Agent executes explicit typed capabilities against one host. Opute Platform owns intent, authorization, and durable orchestration across hosts. See <a href="/docs/concepts/#host-agent-and-platform">how the products fit together</a>.</div>
 <section class="catalog-group"><h2>Host operations</h2><div class="catalog-tools"><details class="catalog-tool" id="catalog-tool-0"><summary><code>apply_manifest</code><span class="effect-tag">mutation</span></summary><p>Apply a generic Kubernetes manifest to a VM-backed cluster.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
@@ -3961,7 +3961,49 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-105"><summary><code>remove_service_domain</code><span class="effect-tag">destructive</span></summary><p>Remove a caller-selected Kubernetes Service domain mapping.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-105"><summary><code>remove_public_mcp_tunnel</code><span class="effect-tag">destructive</span></summary><p>Stop and remove the Opute-owned cloudflared connector ensure_public_mcp_tunnel installed for one binding, with its unit, token file and verified artifact, after explicit confirmation; unrelated paths are refused.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+  &quot;properties&quot;: {
+    &quot;artifactSha256&quot;: {
+      &quot;pattern&quot;: &quot;^(sha256:)?[0-9a-fA-F]{64}$&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;artifactUri&quot;: {
+      &quot;format&quot;: &quot;uri&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;bindingId&quot;: {
+      &quot;pattern&quot;: &quot;^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$&quot;,
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;confirm&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;scope&quot;: {
+      &quot;enum&quot;: [
+        &quot;user&quot;,
+        &quot;system&quot;
+      ],
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;bindingId&quot;,
+    &quot;confirm&quot;
+  ],
+  &quot;type&quot;: &quot;object&quot;
+}</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
+  &quot;required&quot;: [
+    &quot;contractVersion&quot;,
+    &quot;ready&quot;,
+    &quot;status&quot;,
+    &quot;bindingId&quot;,
+    &quot;scope&quot;,
+    &quot;serviceName&quot;,
+    &quot;attempts&quot;
+  ],
+  &quot;type&quot;: &quot;object&quot;
+}</code></pre></details></details>
+<details class="catalog-tool" id="catalog-tool-106"><summary><code>remove_service_domain</code><span class="effect-tag">destructive</span></summary><p>Remove a caller-selected Kubernetes Service domain mapping.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;ingressName&quot;: {
       &quot;type&quot;: &quot;string&quot;
@@ -3984,7 +4026,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-106"><summary><code>remove_sqlite_database</code><span class="effect-tag">destructive</span></summary><p>Remove an isolated caller-scoped SQLite database after explicit confirmation.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-107"><summary><code>remove_sqlite_database</code><span class="effect-tag">destructive</span></summary><p>Remove an isolated caller-scoped SQLite database after explicit confirmation.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;confirm&quot;: {
       &quot;type&quot;: &quot;boolean&quot;
@@ -4005,7 +4047,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-107"><summary><code>remove_vm_network_device</code><span class="effect-tag">destructive</span></summary><p>Remove a network interface device from a VM Incus configuration</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-108"><summary><code>remove_vm_network_device</code><span class="effect-tag">destructive</span></summary><p>Remove a network interface device from a VM Incus configuration</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;deviceName&quot;: {
       &quot;description&quot;: &quot;Name of the NIC device to remove (e.g. eth1)&quot;,
@@ -4045,7 +4087,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-108"><summary><code>render_cluster_package</code><span class="effect-tag">read</span></summary><p>Render a Helm chart to Kubernetes manifests on the host using helm template.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-109"><summary><code>render_cluster_package</code><span class="effect-tag">read</span></summary><p>Render a Helm chart to Kubernetes manifests on the host using helm template.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;chartPath&quot;: {
       &quot;type&quot;: &quot;string&quot;
@@ -4077,7 +4119,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-109"><summary><code>request_task_input</code><span class="effect-tag">read</span></summary><p>Pause a read-only task and request one operator response through the standard MCP Tasks input_required/tasks/update flow.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-110"><summary><code>request_task_input</code><span class="effect-tag">read</span></summary><p>Pause a read-only task and request one operator response through the standard MCP Tasks input_required/tasks/update flow.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;prompt&quot;: {
       &quot;minLength&quot;: 1,
@@ -4101,7 +4143,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-110"><summary><code>reset_virtualization_stack</code><span class="effect-tag">destructive</span></summary><p>Fail-closed, ownership-checked, confirmation-gated reset of explicitly selected disposable Incus instances. Returns redacted resumable phase evidence.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-111"><summary><code>reset_virtualization_stack</code><span class="effect-tag">destructive</span></summary><p>Fail-closed, ownership-checked, confirmation-gated reset of explicitly selected disposable Incus instances. Returns redacted resumable phase evidence.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;confirm&quot;: {
       &quot;type&quot;: &quot;boolean&quot;
@@ -4142,7 +4184,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-111"><summary><code>resize_console</code><span class="effect-tag">mutation</span></summary><p>Resize an active console terminal on this host.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-112"><summary><code>resize_console</code><span class="effect-tag">mutation</span></summary><p>Resize an active console terminal on this host.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;height&quot;: {
       &quot;description&quot;: &quot;New height in rows&quot;,
@@ -4181,7 +4223,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-112"><summary><code>restart_host_service</code><span class="effect-tag">mutation</span></summary><p>Restart an Opute user service (an opute- systemd user unit) without blocking; system services are restarted with set_host_service_state</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-113"><summary><code>restart_host_service</code><span class="effect-tag">mutation</span></summary><p>Restart an Opute user service (an opute- systemd user unit) without blocking; system services are restarted with set_host_service_state</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;serviceName&quot;: {
       &quot;description&quot;: &quot;The Opute user unit to restart (opute-...).&quot;,
@@ -4221,7 +4263,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-113"><summary><code>restart_vm</code><span class="effect-tag">mutation</span></summary><p>Force-stop and then start a VM on the host</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-114"><summary><code>restart_vm</code><span class="effect-tag">mutation</span></summary><p>Force-stop and then start a VM on the host</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;uri&quot;: {
       &quot;description&quot;: &quot;Canonical Host Agent resource URI&quot;,
@@ -4250,7 +4292,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-114"><summary><code>run_host_command</code><span class="effect-tag">mutation</span></summary><p>Run a caller-declared bounded host command for a generic serving or infrastructure assignment.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-115"><summary><code>run_host_command</code><span class="effect-tag">mutation</span></summary><p>Run a caller-declared bounded host command for a generic serving or infrastructure assignment.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;command&quot;: {
       &quot;minLength&quot;: 1,
@@ -4274,7 +4316,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-115"><summary><code>run_host_local_recipe</code><span class="effect-tag">mutation</span></summary><p>Execute a host-recipe.v1 document that declares coordinator=host-agent/mode=local through the durable host-plan runner, so a first cluster node can be established with no orchestrator in the loop. Read the run with get_host_plan_run. A distributed recipe is refused.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-116"><summary><code>run_host_local_recipe</code><span class="effect-tag">mutation</span></summary><p>Execute a host-recipe.v1 document that declares coordinator=host-agent/mode=local through the durable host-plan runner, so a first cluster node can be established with no orchestrator in the loop. Read the run with get_host_plan_run. A distributed recipe is refused.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;inputs&quot;: {
       &quot;type&quot;: &quot;object&quot;
@@ -4305,7 +4347,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-116"><summary><code>run_host_plan</code><span class="effect-tag">mutation</span></summary><p>Execute an explicit generic host-plan.v1 document with durable idempotency, readiness validation, recovery, and resume state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-117"><summary><code>run_host_plan</code><span class="effect-tag">mutation</span></summary><p>Execute an explicit generic host-plan.v1 document with durable idempotency, readiness validation, recovery, and resume state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;plan&quot;: {},
     &quot;resume&quot;: {
@@ -4324,7 +4366,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-117"><summary><code>run_instance_command</code><span class="effect-tag">mutation</span></summary><p>Execute a provider-declared argv on a resolved Incus VM or system container. The target must be a canonical tenant-scoped URI.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-118"><summary><code>run_instance_command</code><span class="effect-tag">mutation</span></summary><p>Execute a provider-declared argv on a resolved Incus VM or system container. The target must be a canonical tenant-scoped URI.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;args&quot;: {
       &quot;items&quot;: {
@@ -4364,7 +4406,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-118"><summary><code>run_runtime_recipe</code><span class="effect-tag">mutation</span></summary><p>Execute an external runtime-recipe.v1 through the durable host-plan runner; with activate=true, validate its neutral serving contract and commit it as the active runtime only after the run succeeds.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-119"><summary><code>run_runtime_recipe</code><span class="effect-tag">mutation</span></summary><p>Execute an external runtime-recipe.v1 through the durable host-plan runner; with activate=true, validate its neutral serving contract and commit it as the active runtime only after the run succeeds.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;activate&quot;: {
       &quot;type&quot;: &quot;boolean&quot;
@@ -4399,7 +4441,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-119"><summary><code>run_sql</code><span class="effect-tag">mutation</span></summary><p>Run bounded SQL inside the standalone PostgreSQL pod.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-120"><summary><code>run_sql</code><span class="effect-tag">mutation</span></summary><p>Run bounded SQL inside the standalone PostgreSQL pod.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;database&quot;: {
       &quot;type&quot;: &quot;string&quot;
@@ -4422,7 +4464,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-120"><summary><code>run_tunnel_recipe</code><span class="effect-tag">mutation</span></summary><p>Execute an external tunnel-recipe.v1 through the durable host-plan runner; activate only after generic HTTP exposure validation succeeds.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-121"><summary><code>run_tunnel_recipe</code><span class="effect-tag">mutation</span></summary><p>Execute an external tunnel-recipe.v1 through the durable host-plan runner; activate only after generic HTTP exposure validation succeeds.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;activate&quot;: {
       &quot;type&quot;: &quot;boolean&quot;
@@ -4457,7 +4499,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-121"><summary><code>send_console_input</code><span class="effect-tag">mutation</span></summary><p>Send input data to an active console stream on this host.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-122"><summary><code>send_console_input</code><span class="effect-tag">mutation</span></summary><p>Send input data to an active console stream on this host.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;data&quot;: {
       &quot;description&quot;: &quot;Raw string data to send to the console PTY&quot;,
@@ -4499,7 +4541,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-122"><summary><code>set_host_service_state</code><span class="effect-tag">mutation</span></summary><p>Start, stop, restart, enable, or disable a validated host service; user scope is the default.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-123"><summary><code>set_host_service_state</code><span class="effect-tag">mutation</span></summary><p>Start, stop, restart, enable, or disable a validated host service; user scope is the default.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;scope&quot;: {
       &quot;enum&quot;: [
@@ -4538,7 +4580,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-123"><summary><code>shutdown_host_vm_subsystem</code><span class="effect-tag">destructive</span></summary><p>Shutdown the complete WSL2 environment through the tested Windows lifecycle capability. Requires explicit destructive approval.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-124"><summary><code>shutdown_host_vm_subsystem</code><span class="effect-tag">destructive</span></summary><p>Shutdown the complete WSL2 environment through the tested Windows lifecycle capability. Requires explicit destructive approval.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {},
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
@@ -4547,7 +4589,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-124"><summary><code>stage_build_context</code><span class="effect-tag">mutation</span></summary><p>Write a caller-provided build context into an allowlisted host directory for build_and_push_oci_image.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-125"><summary><code>stage_build_context</code><span class="effect-tag">mutation</span></summary><p>Write a caller-provided build context into an allowlisted host directory for build_and_push_oci_image.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;destDir&quot;: {
       &quot;type&quot;: &quot;string&quot;
@@ -4574,7 +4616,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-125"><summary><code>start_local_llm_runtime</code><span class="effect-tag">mutation</span></summary><p>LEGACY compatibility wrapper for a local runtime operation; prefer runtime-recipe.v1</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-126"><summary><code>start_local_llm_runtime</code><span class="effect-tag">mutation</span></summary><p>LEGACY compatibility wrapper for a local runtime operation; prefer runtime-recipe.v1</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;runtime&quot;: {
       &quot;enum&quot;: [
@@ -4591,7 +4633,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-126"><summary><code>start_vm</code><span class="effect-tag">mutation</span></summary><p>Start a VM on the host</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-127"><summary><code>start_vm</code><span class="effect-tag">mutation</span></summary><p>Start a VM on the host</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;uri&quot;: {
       &quot;description&quot;: &quot;Canonical Host Agent resource URI&quot;,
@@ -4620,7 +4662,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-127"><summary><code>stop_local_llm_runtime</code><span class="effect-tag">mutation</span></summary><p>LEGACY compatibility wrapper for a local runtime operation; prefer runtime-recipe.v1</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-128"><summary><code>stop_local_llm_runtime</code><span class="effect-tag">mutation</span></summary><p>LEGACY compatibility wrapper for a local runtime operation; prefer runtime-recipe.v1</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;runtime&quot;: {
       &quot;enum&quot;: [
@@ -4637,7 +4679,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-128"><summary><code>stop_vm</code><span class="effect-tag">mutation</span></summary><p>Stop a VM on the host</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-129"><summary><code>stop_vm</code><span class="effect-tag">mutation</span></summary><p>Stop a VM on the host</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;uri&quot;: {
       &quot;description&quot;: &quot;Canonical Host Agent resource URI&quot;,
@@ -4666,7 +4708,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-129"><summary><code>stream_vm_console</code><span class="effect-tag">mutation</span></summary><p>Stream VM serial console output (lxc console). Direct TTY access for boot observability on this host.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-130"><summary><code>stream_vm_console</code><span class="effect-tag">mutation</span></summary><p>Stream VM serial console output (lxc console). Direct TTY access for boot observability on this host.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;height&quot;: {
       &quot;description&quot;: &quot;Terminal height in rows&quot;,
@@ -4709,7 +4751,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-130"><summary><code>terminate_host_vm_distribution</code><span class="effect-tag">mutation</span></summary><p>Terminate exactly one named WSL distribution through the tested Windows interop capability. Requires host approval.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-131"><summary><code>terminate_host_vm_distribution</code><span class="effect-tag">mutation</span></summary><p>Terminate exactly one named WSL distribution through the tested Windows interop capability. Requires host approval.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;distro&quot;: {
       &quot;minLength&quot;: 1,
@@ -4727,7 +4769,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-131"><summary><code>trim_guest_storage</code><span class="effect-tag">mutation</span></summary><p>Run fstrim inside the bound k3s Incus guest after reclaim so unused blocks are punched before VHDX compact.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-132"><summary><code>trim_guest_storage</code><span class="effect-tag">mutation</span></summary><p>Run fstrim inside the bound k3s Incus guest after reclaim so unused blocks are punched before VHDX compact.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;uri&quot;: {
       &quot;description&quot;: &quot;Canonical Host Agent resource URI returned by discovery.&quot;,
@@ -4743,7 +4785,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-132"><summary><code>uninstall_virtualization_stack</code><span class="effect-tag">destructive</span></summary><p>Purge the Incus virtualization stack from this host. Refuses while any instance remains; opt in to discarding /var/lib/incus.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-133"><summary><code>uninstall_virtualization_stack</code><span class="effect-tag">destructive</span></summary><p>Purge the Incus virtualization stack from this host. Refuses while any instance remains; opt in to discarding /var/lib/incus.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;confirm&quot;: {
       &quot;type&quot;: &quot;boolean&quot;
@@ -4762,7 +4804,7 @@
 }</code></pre></details><details class="schema-disclosure"><summary>Output schema</summary><pre><code>{
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-133"><summary><code>update_vm_resources</code><span class="effect-tag">mutation</span></summary><p>Update CPU, memory, and/or root disk limits of an existing VM or system container. Disk is admitted only when the instance&#39;s storage pool can enforce it, and is grow-only.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-134"><summary><code>update_vm_resources</code><span class="effect-tag">mutation</span></summary><p>Update CPU, memory, and/or root disk limits of an existing VM or system container. Disk is admitted only when the instance&#39;s storage pool can enforce it, and is grow-only.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>no</strong></li><li>Requires an approval gate: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;cpus&quot;: {
       &quot;description&quot;: &quot;New vCPU limit (e.g. 2)&quot;,
@@ -4829,7 +4871,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-134"><summary><code>validate_host_local_recipe</code><span class="effect-tag">read</span></summary><p>Resolve and validate a host-recipe.v1 document that declares coordinator=host-agent/mode=local, against this Host Agent&#39;s catalog and identity, without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-135"><summary><code>validate_host_local_recipe</code><span class="effect-tag">read</span></summary><p>Resolve and validate a host-recipe.v1 document that declares coordinator=host-agent/mode=local, against this Host Agent&#39;s catalog and identity, without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;inputs&quot;: {
       &quot;type&quot;: &quot;object&quot;
@@ -4859,7 +4901,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-135"><summary><code>validate_host_plan</code><span class="effect-tag">read</span></summary><p>Validate a generic host-plan.v1 document against the current authorized capability catalog without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-136"><summary><code>validate_host_plan</code><span class="effect-tag">read</span></summary><p>Validate a generic host-plan.v1 document against the current authorized capability catalog without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;plan&quot;: {}
   },
@@ -4875,7 +4917,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-136"><summary><code>validate_runtime_recipe</code><span class="effect-tag">read</span></summary><p>Resolve and validate an external runtime-recipe.v1 source without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-137"><summary><code>validate_runtime_recipe</code><span class="effect-tag">read</span></summary><p>Resolve and validate an external runtime-recipe.v1 source without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;inputs&quot;: {
       &quot;type&quot;: &quot;object&quot;
@@ -4906,7 +4948,7 @@
   ],
   &quot;type&quot;: &quot;object&quot;
 }</code></pre></details></details>
-<details class="catalog-tool" id="catalog-tool-137"><summary><code>validate_tunnel_recipe</code><span class="effect-tag">read</span></summary><p>Resolve and validate an external tunnel-recipe.v1 source and its embedded host-plan.v1 without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
+<details class="catalog-tool" id="catalog-tool-138"><summary><code>validate_tunnel_recipe</code><span class="effect-tag">read</span></summary><p>Resolve and validate an external tunnel-recipe.v1 source and its embedded host-plan.v1 without changing host state.</p><ul class="catalog-facts"><li>Capability version: <code>1</code></li><li>Idempotent: <strong>yes</strong></li></ul><details class="schema-disclosure"><summary>Input schema</summary><pre><code>{
   &quot;properties&quot;: {
     &quot;inputs&quot;: {
       &quot;type&quot;: &quot;object&quot;
