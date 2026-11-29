@@ -82,7 +82,7 @@
     {
       "kind": "file",
       "path": "npm/local-host-agent/package.json",
-      "digest": "9061c22ecf1c068be0ad502431803cf03bf878ddfb16baf13ea50d93f3133324",
+      "digest": "567c41529349f1a185b57e2143d6646df65a35254558ddae284c144200f2e655",
       "note": "Host Agent release version matches the release tag"
     },
     {
@@ -112,7 +112,7 @@
     {
       "kind": "file",
       "path": "Makefile",
-      "digest": "0026f37a249646871aef65369c31c8b701e6bb43eb0130b3e3fcf6e2cb22ea6d",
+      "digest": "daf68da6d7b18bdfe0e3ff4841f2008d374d590e5e1a743d0950ea0d0b977500",
       "note": "Verifier is part of the normal Host Agent test target"
     },
     {
