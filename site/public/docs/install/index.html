@@ -115,15 +115,8 @@ npx -y <!--email_off-->@opute/host-agent@0.5.8<!--/email_off--> stop</code></pre
 <p>This pins the newest published release with a passing read-only package canary. The launcher keeps the explicit identity and token in the child process. Stop the background process when you finish. The <a href="/docs/compatibility/">compatibility page</a> records verified combinations.</p>
 
 
-<h2>Local endpoint and modes</h2>
-<table>
-  <thead><tr><th>Mode</th><th>Default address</th><th>Purpose</th></tr></thead>
-  <tbody>
-    <tr><td><code>standalone</code></td><td><code>127.0.0.1:3014</code></td><td>Local editor or laptop</td></tr>
-    <tr><td><code>platform</code></td><td><code>0.0.0.0:3004</code></td><td>Platform-enrolled host</td></tr>
-  </tbody>
-</table>
-<p>Set <code>HOST_MCP_BIND_HOST</code> and <code>HOST_MCP_PORT</code> when needed. Keep a local tutorial on loopback and use the same port in the agent URL and client configuration.</p>
+<h2>Local endpoint</h2>
+<p>The agent has one profile: it listens on <code>127.0.0.1:3014</code>, and callers are read-only by default. Set <code>HOST_MCP_BIND_HOST</code> and <code>HOST_MCP_PORT</code> when needed. Keep a local tutorial on loopback and use the same port in the agent URL and client configuration.</p>
 
 <h2>Mutations</h2>
 <p>Mutations are denied by default. This first-success path stays read-only. Only start the agent with <code>--allow-mutations</code> (<code>npx -y @opute/host-agent start --allow-mutations</code>), or grant an OAuth client the <code>mutate</code> scope, after reviewing the capability effects, approval requirements, and host-local consequences.</p>

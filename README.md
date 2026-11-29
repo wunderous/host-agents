@@ -1,19 +1,19 @@
-# Opute Host Agent: distribution and Go reference
+# Opute Host Agent: distribution
 
 > **The Host Agent is developed in
 > [wunderous/opute-host-agent](https://github.com/wunderous/opute-host-agent).**
-> Start there for the quickstart, issues, pull requests and releases.
+> Start there for the quickstart, configuration, issues, pull requests and releases.
 
 This repository holds:
 
 - the npm launcher [`@opute/host-agent`](./npm/local-host-agent);
 - the [www.opute.io](https://www.opute.io) documentation site (`site/`);
-- the release pins (`release/`) that the npm launcher downloads against;
-- the Go implementation, which is frozen and kept as a rollback target.
+- the release pins (`release/`): each names a Rust release of
+  `wunderous/opute-host-agent` and the SHA-256 of every file in it.
 
-The published agent is the Rust build from `wunderous/opute-host-agent`. The
-rest of this README documents the Go tree and the launcher, and it stays the
-reference the site's facts are checked against.
+The Go implementation was retired after the Rust cutover (decision D60 in
+`wunderous/opute-host-agent`). Its source is in this repository's history; its
+v0.2.x releases stay published, and existing Go hosts upgrade from v0.2.4.
 
 ## What it is (and is not)
 
@@ -30,9 +30,9 @@ against schemas, and call tools on the public contract.
 
 ## Requirements
 
-- Linux (or WSL2). Native Windows/macOS host execution is unsupported.
-- A canonical agent id: `OPUTE_REMOTE_AGENT_ID` (**required** by `Validate()`).
-- Incus for guest/VM work (`OPUTE_INFRA_PROVIDER_ID` defaults/normalizes to `incus`).
+- Linux, amd64 or arm64. WSL2 is untested; native Windows and macOS are unsupported.
+- A canonical agent id: `OPUTE_REMOTE_AGENT_ID` (**required**).
+- Incus for guest/VM work.
 - For usable `/mcp` without an OAuth client: set `MCP_AUTH_TOKEN` and send
   `Authorization: Bearer …` from the MCP client.
 
@@ -40,14 +40,12 @@ against schemas, and call tools on the public contract.
 
 ## Quick start (standalone)
 
-### Option A — from source
+### Option A — the pinned release binary
 
 ```bash
-make build   # → dist/opute-host-agent
+make build   # fetches and verifies release/v$(VERSION).json → dist/opute-host-agent
 
 export OPUTE_REMOTE_AGENT_ID="local-$(openssl rand -hex 8)"
-export OPUTE_INFRA_PROVIDER_ID=incus
-export OPUTE_STANDALONE_STATE_DIR="$HOME/.opute/standalone"
 export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"   # recommended for authenticated /mcp
 
 # Validate config without listening
@@ -55,8 +53,6 @@ export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"   # recommended for authenticate
 
 # Serve (bare invocation defaults to serve --transport http)
 ./dist/opute-host-agent
-# equivalent:
-./dist/opute-host-agent serve --transport http
 ```
 
 Default endpoint: **`http://127.0.0.1:3014/mcp`**.
@@ -167,56 +163,36 @@ unprefixed catalog names.
 ## Build and test
 
 ```bash
-make build                 # dist/opute-host-agent
-make test                  # go test ./...
-make test-all-modules      # includes provider plugin modules
-make standalone-smoke      # --check with a temp state dir
-make standalone-http-smoke # packaged HTTP smoke
+make build                 # fetch and verify the pinned release → dist/opute-host-agent
+make standalone-smoke      # --check with a temporary state dir and HOME
 make npm-test              # npm/local-host-agent tests
+make check-site            # launcher canary on the pinned binary, then the generated site
 ```
 
-From the sibling `opute/` checkout:
+## Releases
 
-```bash
-bun run build:host-agent
-bun run validate:host-agent:phase1   # isolation / direct HTTP
-bun run validate:host-agent:phase3   # wired into local opute dev stack
-```
+A release of this repository republishes a Rust release of
+`wunderous/opute-host-agent`, unchanged:
 
-Phase validators and bootstrap helpers live under `opute/scripts/`. They still
-require a valid `OPUTE_REMOTE_AGENT_ID` in the environment when they spawn the
-Go binary.
-
-## Release artifacts
-
-```bash
-make artifacts
-```
-
-Produces under `dist/`:
+1. Add `release/v<version>.json`: the source tag and commit, and the SHA-256 of
+   every file. Bump the launcher (`npm/local-host-agent/package.json`,
+   `server.json`) and `VERSION` in the Makefile.
+2. `make check-site`, then merge.
+3. Tag the merge commit `v<version>`. Publish fetches every pinned file,
+   refuses any digest that differs, runs the launcher's read-only canary,
+   publishes the GitHub release and the npm package, and runs the canary
+   against the published package. A tag without a pin publishes nothing.
 
 | Artifact | Role |
 |----------|------|
-| `host-agent-linux-x64.gz` | Canonical Linux amd64 server binary (gzip) |
-| `host-agent-linux-arm64.gz` | Canonical Linux arm64 server binary (gzip) |
-| `host-agent-windows-x64.gz` | Windows build (not a supported Incus host runtime) |
-| `opute-provider-k3s-linux-x64` | K3s provider plugin |
-| `opute-provider-cloudflare-linux-x64` | Cloudflare tunneling provider |
+| `host-agent-linux-x64.gz`, `host-agent-linux-x64` | Linux amd64 server binary |
+| `host-agent-linux-arm64.gz` | Linux arm64 server binary |
+| `opute-provider-k3s-linux-x64` | K3s provider |
+| `opute-provider-cloudflare-linux-x64` | Cloudflare provider |
 | `opute-provider-tailscale-linux-x64` | Tailscale provider |
-| `SHA256SUMS` | Checksums |
+| `SHA256SUMS`, `sbom.cdx.json`, `sbom.cdx.json.sha256` | Checksums and SBOM |
 
-`make build` is the **dev** binary (`dist/opute-host-agent`). Release `.gz`
-names are what GitHub Releases and the npm downloader expect.
-
-Publish a tagged release:
-
-```bash
-git tag v0.1.1
-git push origin v0.1.1
-```
-
-Unauthenticated `curl` to private GitHub release URLs may return **404**. Prefer
-`gh release download … --repo wunderous/host-agents` or the npm launcher.
+There is no Windows binary.
 
 ## Platform / dogfood install
 
@@ -236,12 +212,12 @@ bun scripts/dev-host-mcp.ts
 ```
 
 Default shared bootstrap token in that stack is **`dev-token`** (`MCP_AUTH_TOKEN`).
-`OPUTE_CPC_TOKEN` is **retired** and rejected by the Go agent.
+`OPUTE_CPC_TOKEN` is **retired** and rejected.
 
 ## Cloudflare / public exposure
 
-Dedicated tunnels and DNS are owned by the Cloudflare provider plugin
-(`plugins/tunneling/cloudflare`). Required API credentials for tunnel/DNS
+Dedicated tunnels and DNS are owned by the Cloudflare provider
+(`opute-provider-cloudflare`). Required API credentials for tunnel/DNS
 mutation:
 
 - `CLOUDFLARE_API_TOKEN`
@@ -260,15 +236,14 @@ does not store Host Agent credentials in GitHub. The dedicated tunnel is
 `opute-www-opute-io`. The recipe must not mutate
 `platform.opute.io` / `mcp.opute.io`.
 
-## Architecture pointers
+## Pointers
 
-- Composition root: `internal/hostagent`
-- Shared host seam: `internal/hostruntime` (not a separate `internal/provider` package)
-- Provider plugins: `plugins/**` + `contracts/provider/`
-- Capability catalogs / schemas: `schemas/`
+- The agent's source, specs and tests: [wunderous/opute-host-agent](https://github.com/wunderous/opute-host-agent)
 - Agent-oriented notes: [`AGENTS.md`](AGENTS.md)
-- Cordis catalog guide: [`docs/cordis-development-guide.md`](docs/cordis-development-guide.md)
 - Tunnel vs DDNS: [`docs/ddns-vs-cloudflare-tunnel.md`](docs/ddns-vs-cloudflare-tunnel.md)
+- History: `docs/adr/`, `docs/rfc/`, `.agents/plans/` and `openspec/` describe
+  the Go implementation and are kept as its record. `schemas/`, `contracts/`
+  and `catalog-meta.json` are the Go agent's contract data.
 
 ## Schema export
 

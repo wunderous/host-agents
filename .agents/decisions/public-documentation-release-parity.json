@@ -19,7 +19,6 @@
     "generator": "site/scripts/generate-docs.ts",
     "archivedCatalogPromotion": "scripts/promote_archived_site_release_catalog.py",
     "archivedCatalogPromotionTests": "scripts/test_promote_archived_site_release_catalog.py",
-    "localDaemonHealth": "internal/transport/http.go",
     "canonicalIdentity": "docs/adr/0006-canonical-host-agent-identity.md",
     "verifier": "scripts/check_site_release_parity.py",
     "generatedSiteValidator": "scripts/validate-generated-site.py",
@@ -105,24 +104,6 @@
     },
     {
       "kind": "file",
-      "path": "internal/transport/http.go",
-      "digest": "352f1e37bbd9a8d3441f3697171f6b219d3e9821266003014f73f8543efc437d",
-      "note": "Distinct local daemon identity in the health response"
-    },
-    {
-      "kind": "file",
-      "path": "internal/app/app.go",
-      "digest": "47a740a012541a85a45a5dd3a14fcf4e93f3aa5cd267d663d32eb199d87ac6e6",
-      "note": "Standalone configuration wiring to local health identity"
-    },
-    {
-      "kind": "file",
-      "path": "internal/transport/http_test.go",
-      "digest": "d4bf1ac2bf71cbecd733933e262acc22a9eeda23cfe8649a5141688421c9e00e",
-      "note": "Canonical agent and local daemon health identities stay distinct"
-    },
-    {
-      "kind": "file",
       "path": "npm/local-host-agent/published-readonly-canary.test.js",
       "digest": "1293f37ec4d4ccfab5f2b50f328920a110d8c51d84f0001bd3e0065dcb80b1a5",
       "note": "Published package authentication and read-only wire proof"
@@ -160,7 +141,7 @@
     {
       "kind": "file",
       "path": "site/scripts/generate-docs.ts",
-      "digest": "48544591723c1565532a702f348cf5d7b2525c1ee10204d7940fa77dce8079c4",
+      "digest": "702c6827a01bf455397d76b125e0d1bd6d77bd3260fdb404cd6e4afd45109f80",
       "note": "Release-aware tutorial prerequisites, launch steps, and generated reference authority"
     },
     {
@@ -241,9 +222,6 @@
     "npm/local-host-agent/index.js",
     "npm/local-host-agent/index.test.js",
     "npm/local-host-agent/published-readonly-canary.test.js",
-    "internal/app/app.go",
-    "internal/transport/http.go",
-    "internal/transport/http_test.go",
     "site/scripts/capture-catalog.mjs",
     "site/scripts/catalog-release-policy.mjs",
     "site/scripts/capture-catalog.test.mjs",

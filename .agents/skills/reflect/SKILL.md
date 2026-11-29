@@ -61,5 +61,5 @@ Ephemeral chat context disappears when a session ends. Classify any discovered c
 
 1. Edit the code (inline comments), owning skills, decision records, or `LEARNING.md`.
 2. Keep `AGENTS.md` lean: do not paste narrative case studies into `AGENTS.md`.
-3. Run relevant test suites (`go test ./...`, `bun run test:invariants`) to verify no contracts were broken.
+3. Run relevant test suites (`make npm-test`, `make check-site`, `bun run test:invariants`) to verify no contracts were broken.
 4. Report a concise summary of added/updated comments and elevated invariants to the user.

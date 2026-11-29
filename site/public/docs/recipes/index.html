@@ -109,7 +109,7 @@ flowchart LR
 <p class="diagram-alt"><strong>Diagram in words:</strong> A recipe pins inputs and expands into a host plan. The shared plan runner executes its typed tool steps.</p>
 
 <h2>Why not one thing?</h2>
-<p>Without recipes, every caller would hand-write expanded plans and lose version pins, input schemas, and family-specific activation. Without plans, each recipe family would invent its own executor — Cordis C-03 forbids that. So recipes <em>package</em> work; plans <em>execute</em> it.</p>
+<p>Without recipes, every caller would hand-write expanded plans and lose version pins, input schemas, and family-specific activation. Without plans, each recipe family would invent its own executor — the Host Agent has exactly one. So recipes <em>package</em> work; plans <em>execute</em> it.</p>
 <ul>
   <li><strong>Recipe owns</strong> identity (<code>recipeId</code>/<code>recipeVersion</code>), inputs (including secrets), compatibility, source pin (<code>sha256</code>), and an embedded plan.</li>
   <li><strong>Plan owns</strong> the DAG: nodes, dependsOn, validate/assert, retry, recover, compensate, converge.</li>

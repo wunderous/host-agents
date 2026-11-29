@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Architecture — Opute Host Agent</title>
-  <meta name="description" content="Learn how Host Agent&#39;s transport, catalog, providers, domains, and Cordis kernel fit together." />
+  <meta name="description" content="Learn how Host Agent&#39;s transport, catalog, providers, domains, and capability seam fit together." />
   <link rel="canonical" href="https://www.opute.io/docs/architecture/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Opute Host Agent" />
   <meta property="og:title" content="Architecture — Opute Host Agent" />
-  <meta property="og:description" content="Learn how Host Agent&#39;s transport, catalog, providers, domains, and Cordis kernel fit together." />
+  <meta property="og:description" content="Learn how Host Agent&#39;s transport, catalog, providers, domains, and capability seam fit together." />
   <meta property="og:url" content="https://www.opute.io/docs/architecture/" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:image" content="https://www.opute.io/og-image.png" />
@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://www.opute.io/og-image.png" />
   <meta name="twitter:image:alt" content="Opute Host Agent connects an authenticated MCP client to a Linux host." />
   <meta name="twitter:title" content="Architecture — Opute Host Agent" />
-  <meta name="twitter:description" content="Learn how Host Agent&#39;s transport, catalog, providers, domains, and Cordis kernel fit together." />
+  <meta name="twitter:description" content="Learn how Host Agent&#39;s transport, catalog, providers, domains, and capability seam fit together." />
   <link rel="stylesheet" href="/styles.css?v=3bfc1c1fdc4e574d74030303c39de5b25e1c27056a1bf9f66676f5cd9aea6c47" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -94,7 +94,7 @@
 
 <p class="badge">Explanation</p>
 <h1>Architecture</h1>
-<p class="meta">How the Host Agent is put together: planes, transport, providers, and the Cordis kernel. Normative ADRs live under <code>docs/adr/</code> in the repository.</p>
+<p class="meta">How the Host Agent is put together: planes, transport, providers, and the capability seam. The normative specs live under <code>openspec/specs/</code> in <a href="https://github.com/wunderous/opute-host-agent">wunderous/opute-host-agent</a>.</p>
 
 <h2>Two planes</h2>
 <table>
@@ -113,9 +113,9 @@ flowchart TB
     P[Opute Platform]
   end
   subgraph exec [Execution plane — one host]
-    HA[Host Agent<br/>internal/hostmcp + cordis]
+    HA[Host Agent<br/>transport + catalog + seam]
     HR[hostruntime]
-    Dom[domain packages<br/>host / incus / k8s / oci / …]
+    Dom[built-in capabilities<br/>host / incus / k8s / oci / …]
     HA --> HR
     HA --> Dom
   end
@@ -170,27 +170,27 @@ flowchart LR
 <p class="diagram-alt"><strong>Diagram in words:</strong> A tool call is checked against the catalog revision, admitted for its resource URI, gated by its declared effect, dispatched to a domain or provider, and returned as a redacted observation.</p>
 
 <h2>Providers</h2>
-<p>Providers are separate Streamable HTTP MCP processes under <code>plugins/</code>. The Host Agent owns lifecycle (<code>opute.provider.*</code>), activation, and displace-on-activate exclusivity per Service Definition — not vendor CLI folklore.</p>
+<p>Providers are separate Streamable HTTP MCP processes, released beside the agent. The Host Agent owns lifecycle (<code>opute.provider.*</code>), activation, and displace-on-activate exclusivity per Service Definition — not vendor CLI folklore.</p>
 <ul>
-  <li><code>plugins/tunneling/cloudflare</code> — public ingress / tunnels</li>
-  <li><code>plugins/tunneling/tailscale</code> — mesh + Funnel bundle</li>
-  <li><code>plugins/kubernetes/k3s</code> — cluster provision / membership</li>
-  <li><code>plugins/llm/ollama</code> — optional LLM serving</li>
-  <li><code>plugins/platform/hostos</code> — host platform identity</li>
+  <li><code>opute-provider-cloudflare</code> — public ingress / tunnels</li>
+  <li><code>opute-provider-tailscale</code> — mesh + Funnel bundle</li>
+  <li><code>opute-provider-k3s</code> — cluster provision / membership</li>
+  <li><code>opute-provider-hostos</code> — host platform identity</li>
 </ul>
 
-<h2>Package map</h2>
+<h2>Module map</h2>
+<p>The agent is one Rust crate in <a href="https://github.com/wunderous/opute-host-agent">wunderous/opute-host-agent</a> (<code>crates/host-agent/src/</code>):</p>
 <table>
   <thead><tr><th>Path</th><th>Owns</th></tr></thead>
   <tbody>
-    <tr><td><code>internal/hostmcp</code></td><td>MCP façade, catalog snapshot, tool dispatch</td></tr>
-    <tr><td><code>internal/cordis</code></td><td>Kernel services / fibers (MCP is an edge)</td></tr>
-    <tr><td><code>internal/catalog</code></td><td>Revisioned capability registry</td></tr>
-    <tr><td><code>internal/recipe</code> → <code>internal/plan</code></td><td>Declarative expand then single runner</td></tr>
-    <tr><td><code>internal/hostruntime</code></td><td>Shared host seams for providers</td></tr>
-    <tr><td><code>internal/domain/*</code></td><td>host, incus, kubernetes, oci, llm, postgres, serving, cluster</td></tr>
-    <tr><td><code>contracts/</code> + <code>schemas/</code></td><td>Neutral IDs and JSON schemas</td></tr>
-    <tr><td><code>plugins/**</code></td><td>Provider MCP binaries</td></tr>
+    <tr><td><code>transport.rs</code></td><td>Streamable HTTP MCP edge, authentication</td></tr>
+    <tr><td><code>catalog/</code></td><td>Revisioned capability catalog and schemas</td></tr>
+    <tr><td><code>admission.rs</code></td><td>Resource admission and declared effects</td></tr>
+    <tr><td><code>seam.rs</code>, <code>builtin.rs</code></td><td>The one service context: definitions, providers, consumers</td></tr>
+    <tr><td><code>recipe/</code> → <code>plan/</code></td><td>Declarative expand, then the single plan executor</td></tr>
+    <tr><td><code>host*.rs</code>, <code>incus*.rs</code>, <code>clusterops.rs</code>, <code>ociops.rs</code>, …</td><td>host, incus, kubernetes, oci, llm, postgres, serving operations</td></tr>
+    <tr><td><code>store.rs</code>, <code>tasks.rs</code></td><td>Durable state, tasks and cancellation</td></tr>
+    <tr><td><code>provider*.rs</code>, <code>providers/</code></td><td>Provider lifecycle and the provider executables</td></tr>
   </tbody>
 </table>
 

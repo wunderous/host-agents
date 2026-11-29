@@ -8,15 +8,11 @@ on:
       - README.md
       - docs/**
       - npm/local-host-agent/**
-      - cmd/opute-host-agent/**
       - contracts/**
-      - internal/**
-      - plugins/**
       - schemas/**
       - catalog-meta.json
-      - go.mod
-      - go.sum
       - Makefile
+      - release/**
       - scripts/*site*
       - .github/workflows/publish-site-image.yml
   workflow_dispatch:
@@ -41,12 +37,6 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
 
       - name: Set up Node
         uses: actions/setup-node@v4

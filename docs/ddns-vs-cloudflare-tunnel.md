@@ -105,5 +105,4 @@ If a DDNS updater (e.g. `favonia/cloudflare-ddns`) remains configured for the sa
 ## Related reading
 
 - Opute monorepo: `AGENTS.md` → **Host public exposure**
-- Host agent ops: `internal/ops/exposure_tunnel.go`, `internal/ops/exposure_tunnel_windows.go`
 - Tool catalog: `schemas/all-tools.json` (`ensure_cloudflared_tunnel`, `probe_host_exposure`, …)

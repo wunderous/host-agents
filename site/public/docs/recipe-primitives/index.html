@@ -327,13 +327,12 @@ flowchart TB
 <h2>Examples in-repo</h2>
 <ul>
   <li>Private site deployment: <a href="https://github.com/wunderous/opute-site-deploy">wunderous/opute-site-deploy</a> - <a href="/docs/dogfood/">Publish this site</a></li>
-  <li>Runtime: <code>plugins/llm/ollama/recipes/ollama.yaml</code></li>
-  <li>Tunnel: <code>plugins/tunneling/cloudflare/recipes/</code></li>
-  <li>Install host-recipe: <code>plugins/tunneling/tailscale/recipes/install.yaml</code></li>
+  <li>Runtime: <code>docs/recipes/local-llm.recipe.yaml</code> in wunderous/opute-host-agent</li>
+  <li>Tunnel and install host-recipes: embedded in each provider (<code>crates/host-agent/src/providers/</code>)</li>
 </ul>
 
 <div class="callout">
-  Normative: Cordis C-03 (one executor), ADR-0002 (recipe ownership, immutable inputs, no recursion),
+  Normative: one plan executor, ADR-0002 (recipe ownership, immutable inputs, no recursion),
   ADR-0014 (Platform vs HA validate), ADR-0016 (networking seams as recipe composition).
 </div>
 

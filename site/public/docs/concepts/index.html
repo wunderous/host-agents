@@ -124,7 +124,7 @@ flowchart LR
 <p>Treat the Host Agent like an API gateway on the host: authenticate at Streamable HTTP <code>/mcp</code> (Bearer bootstrap and/or OAuth), keep <code>/health</code> unauthenticated for liveness only, and never embed secrets in tool schemas. Prefer live catalog discovery over memorized names. Public dogfood hostnames must not expose Host Agent MCP administration.</p>
 
 <h2>Providers as plugins</h2>
-<p>Kubernetes, Cloudflare, Tailscale, Ollama, and Host OS surfaces arrive as provider plugins under <code>plugins/</code>, not as hard-wired product branches inside the MCP server. Shared host seams live in <code>internal/hostruntime</code>; there is no separate <code>internal/provider</code> package.</p>
+<p>K3s, Cloudflare, Tailscale, and Host OS surfaces arrive as provider executables (<code>opute-provider-*</code>), not as hard-wired product branches inside the MCP server. Built-in and provider capabilities follow one architecture: each has a Service Definition, a Service Provider registered in one service context, and a Consumer.</p>
 
 <h2>Optional LLM layer</h2>
 <p>Core infrastructure tools must work when no LLM provider is installed or healthy. LLM serving is an activated capability, not a dependency of the kernel.</p>
