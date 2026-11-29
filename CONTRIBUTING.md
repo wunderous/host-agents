@@ -1,13 +1,10 @@
 # Contributing
 
-Contributions are welcome. Please open an issue before substantial changes so the standalone MCP contract and Opute platform profile can be reviewed separately.
+Contributions to the Host Agent itself go to [wunderous/opute-host-agent](https://github.com/wunderous/opute-host-agent), where it is built in Rust. This repository holds the npm launcher, the documentation site and the release pins. Please open an issue before substantial changes.
 
 Before opening a pull request:
 
-- Run `gofmt -w` on changed Go files.
-- Run `go vet ./...` and `make test-all-modules`.
-- When an OpenRouter key is available, run `make openrouter-llm-smoke` to
-  exercise the provider-backed Granite 4.2 probe; the test skips without it.
+- Run `make npm-test` and `make check-site`.
 - Do not include credentials, tunnel tokens, hostnames, or user infrastructure state in fixtures or logs.
 - For tool/schema changes, update the standalone catalog and documentation and add an end-to-end validation path.
 - Preserve the boundary: standalone mode must not require Opute Platform, Bridge, onboarding tokens, or reverse tunnels.

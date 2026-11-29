@@ -1,6 +1,5 @@
 dist/
 *.exe
-*.test
 *.out
 tmp/
 .zcode/
@@ -12,13 +11,3 @@ tmp/
 .DS_Store
 __pycache__/
 *.py[cod]
-
-# Compiled provider servers next to plugin.yaml. `*` matches the cmd package
-# directory name `opute-provider-cloudflare`, so un-ignore cmd sources.
-plugins/**/opute-provider-*
-!plugins/**/cmd/opute-provider-*/
-!plugins/**/cmd/opute-provider-*/**
-
-# `go build ./...` inside a cmd directory drops the linked binary beside its
-# source. One reached a commit; the pattern is what keeps the next one out.
-plugins/tunneling/cloudflare/cmd/opute-provider-cloudflare/opute-provider-cloudflare

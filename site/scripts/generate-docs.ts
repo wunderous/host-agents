@@ -544,11 +544,11 @@ const tutorialStopText =
 const tutorialPlatformPrerequisite =
   tutorialCatalog.releaseChannel === "stable"
     ? "Linux or WSL2, Node.js 18 or newer, npm, and VS Code with HTTP MCP support."
-    : "Linux or WSL2, Go, and VS Code with HTTP MCP support."
+    : "Linux or WSL2, a Rust toolchain, and VS Code with HTTP MCP support."
 const tutorialArtifactPrerequisite =
   tutorialCatalog.releaseChannel === "stable"
     ? `Network access to npm and the <a href="https://github.com/wunderous/host-agents/releases/tag/v${tutorialCatalog.packageVersion}">matching Linux binary in GitHub Releases</a>.`
-    : "A Host Agent checkout and Go toolchain to build the preview."
+    : "A wunderous/opute-host-agent checkout to build the preview with cargo."
 const tutorialLaunchContext =
   tutorialCatalog.releaseChannel === "stable"
     ? "This starts the pinned published package shown on this page."
@@ -710,15 +710,8 @@ npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} stop</code></pre>
 <p>This pins the newest published release with a passing read-only package canary. The launcher keeps the explicit identity and token in the child process. Stop the background process when you finish. The <a href="/docs/compatibility/">compatibility page</a> records verified combinations.</p>
 ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current source candidate:</strong> <code>${cloudflareProtectedPackageToken(releaseCatalog)}</code> is a preview until its published-package canary passes. The first-success and published launcher instructions above remain pinned to <code>${cloudflareProtectedPackageToken(tutorialCatalog)}</code>.</p>` : ""}
 
-<h2>Local endpoint and modes</h2>
-<table>
-  <thead><tr><th>Mode</th><th>Default address</th><th>Purpose</th></tr></thead>
-  <tbody>
-    <tr><td><code>standalone</code></td><td><code>127.0.0.1:3014</code></td><td>Local editor or laptop</td></tr>
-    <tr><td><code>platform</code></td><td><code>0.0.0.0:3004</code></td><td>Platform-enrolled host</td></tr>
-  </tbody>
-</table>
-<p>Set <code>HOST_MCP_BIND_HOST</code> and <code>HOST_MCP_PORT</code> when needed. Keep a local tutorial on loopback and use the same port in the agent URL and client configuration.</p>
+<h2>Local endpoint</h2>
+<p>The agent has one profile: it listens on <code>127.0.0.1:3014</code>, and callers are read-only by default. Set <code>HOST_MCP_BIND_HOST</code> and <code>HOST_MCP_PORT</code> when needed. Keep a local tutorial on loopback and use the same port in the agent URL and client configuration.</p>
 
 <h2>Mutations</h2>
 <p>Mutations are denied by default. This first-success path stays read-only. Only start the agent with <code>--allow-mutations</code> (<code>npx -y @opute/host-agent start --allow-mutations</code>), or grant an OAuth client the <code>mutate</code> scope, after reviewing the capability effects, approval requirements, and host-local consequences.</p>
@@ -877,7 +870,7 @@ flowchart LR
     <h2>Explanation</h2>
     <ul>
       <li><a href="/docs/concepts/"><strong>Concepts</strong><span>Host Agent vs Platform, catalog authority, fail-closed identity.</span></a></li>
-      <li><a href="/docs/architecture/"><strong>Architecture</strong><span>Planes, providers, Cordis kernel — with diagrams.</span></a></li>
+      <li><a href="/docs/architecture/"><strong>Architecture</strong><span>Planes, providers, capability seam — with diagrams.</span></a></li>
       <li><a href="/docs/recipes/"><strong>Recipes &amp; plans</strong><span>Why both exist; when to use which family.</span></a></li>
       <li><a href="/docs/availability/"><strong>Kubernetes availability</strong><span>Quorum, failure scope, and what an HA test must prove.</span></a></li>
       <li><a href="/docs/networking/"><strong>Networking</strong><span>Three HA seams, tunnels, public vs private paths.</span></a></li>
@@ -1128,8 +1121,7 @@ opute-host-agent help</code></pre>
 
 <h2>Defaults</h2>
 <ul>
-  <li>Standalone: <code>http://127.0.0.1:3014</code></li>
-  <li>Platform mode: <code>http://0.0.0.0:3004</code></li>
+  <li><code>http://127.0.0.1:3014</code> (one profile since 0.4.0)</li>
 </ul>
 
 <div class="note">Tool names and JSON Schemas are revisioned in-process. Prefer <code>tools/list</code> / <code>get_capability_catalog</code> over baking tool lists into OpenAPI.</div>
@@ -1175,7 +1167,7 @@ flowchart LR
 <p>Treat the Host Agent like an API gateway on the host: authenticate at Streamable HTTP <code>/mcp</code> (Bearer bootstrap and/or OAuth), keep <code>/health</code> unauthenticated for liveness only, and never embed secrets in tool schemas. Prefer live catalog discovery over memorized names. Public dogfood hostnames must not expose Host Agent MCP administration.</p>
 
 <h2>Providers as plugins</h2>
-<p>Kubernetes, Cloudflare, Tailscale, Ollama, and Host OS surfaces arrive as provider plugins under <code>plugins/</code>, not as hard-wired product branches inside the MCP server. Shared host seams live in <code>internal/hostruntime</code>; there is no separate <code>internal/provider</code> package.</p>
+<p>K3s, Cloudflare, Tailscale, and Host OS surfaces arrive as provider executables (<code>opute-provider-*</code>), not as hard-wired product branches inside the MCP server. Built-in and provider capabilities follow one architecture: each has a Service Definition, a Service Provider registered in one service context, and a Consumer.</p>
 
 <h2>Optional LLM layer</h2>
 <p>Core infrastructure tools must work when no LLM provider is installed or healthy. LLM serving is an activated capability, not a dependency of the kernel.</p>
@@ -1243,12 +1235,12 @@ flowchart LR
 
   "docs/architecture/index.html": {
     title: "Architecture",
-    description: "Learn how Host Agent's transport, catalog, providers, domains, and Cordis kernel fit together.",
+    description: "Learn how Host Agent's transport, catalog, providers, domains, and capability seam fit together.",
     current: "architecture",
     body: `
 <p class="badge">Explanation</p>
 <h1>Architecture</h1>
-<p class="meta">How the Host Agent is put together: planes, transport, providers, and the Cordis kernel. Normative ADRs live under <code>docs/adr/</code> in the repository.</p>
+<p class="meta">How the Host Agent is put together: planes, transport, providers, and the capability seam. The normative specs live under <code>openspec/specs/</code> in <a href="https://github.com/wunderous/opute-host-agent">wunderous/opute-host-agent</a>.</p>
 
 <h2>Two planes</h2>
 <table>
@@ -1267,9 +1259,9 @@ flowchart TB
     P[Opute Platform]
   end
   subgraph exec [Execution plane — one host]
-    HA[Host Agent<br/>internal/hostmcp + cordis]
+    HA[Host Agent<br/>transport + catalog + seam]
     HR[hostruntime]
-    Dom[domain packages<br/>host / incus / k8s / oci / …]
+    Dom[built-in capabilities<br/>host / incus / k8s / oci / …]
     HA --> HR
     HA --> Dom
   end
@@ -1324,27 +1316,27 @@ flowchart LR
 <p class="diagram-alt"><strong>Diagram in words:</strong> A tool call is checked against the catalog revision, admitted for its resource URI, gated by its declared effect, dispatched to a domain or provider, and returned as a redacted observation.</p>
 
 <h2>Providers</h2>
-<p>Providers are separate Streamable HTTP MCP processes under <code>plugins/</code>. The Host Agent owns lifecycle (<code>opute.provider.*</code>), activation, and displace-on-activate exclusivity per Service Definition — not vendor CLI folklore.</p>
+<p>Providers are separate Streamable HTTP MCP processes, released beside the agent. The Host Agent owns lifecycle (<code>opute.provider.*</code>), activation, and displace-on-activate exclusivity per Service Definition — not vendor CLI folklore.</p>
 <ul>
-  <li><code>plugins/tunneling/cloudflare</code> — public ingress / tunnels</li>
-  <li><code>plugins/tunneling/tailscale</code> — mesh + Funnel bundle</li>
-  <li><code>plugins/kubernetes/k3s</code> — cluster provision / membership</li>
-  <li><code>plugins/llm/ollama</code> — optional LLM serving</li>
-  <li><code>plugins/platform/hostos</code> — host platform identity</li>
+  <li><code>opute-provider-cloudflare</code> — public ingress / tunnels</li>
+  <li><code>opute-provider-tailscale</code> — mesh + Funnel bundle</li>
+  <li><code>opute-provider-k3s</code> — cluster provision / membership</li>
+  <li><code>opute-provider-hostos</code> — host platform identity</li>
 </ul>
 
-<h2>Package map</h2>
+<h2>Module map</h2>
+<p>The agent is one Rust crate in <a href="https://github.com/wunderous/opute-host-agent">wunderous/opute-host-agent</a> (<code>crates/host-agent/src/</code>):</p>
 <table>
   <thead><tr><th>Path</th><th>Owns</th></tr></thead>
   <tbody>
-    <tr><td><code>internal/hostmcp</code></td><td>MCP façade, catalog snapshot, tool dispatch</td></tr>
-    <tr><td><code>internal/cordis</code></td><td>Kernel services / fibers (MCP is an edge)</td></tr>
-    <tr><td><code>internal/catalog</code></td><td>Revisioned capability registry</td></tr>
-    <tr><td><code>internal/recipe</code> → <code>internal/plan</code></td><td>Declarative expand then single runner</td></tr>
-    <tr><td><code>internal/hostruntime</code></td><td>Shared host seams for providers</td></tr>
-    <tr><td><code>internal/domain/*</code></td><td>host, incus, kubernetes, oci, llm, postgres, serving, cluster</td></tr>
-    <tr><td><code>contracts/</code> + <code>schemas/</code></td><td>Neutral IDs and JSON schemas</td></tr>
-    <tr><td><code>plugins/**</code></td><td>Provider MCP binaries</td></tr>
+    <tr><td><code>transport.rs</code></td><td>Streamable HTTP MCP edge, authentication</td></tr>
+    <tr><td><code>catalog/</code></td><td>Revisioned capability catalog and schemas</td></tr>
+    <tr><td><code>admission.rs</code></td><td>Resource admission and declared effects</td></tr>
+    <tr><td><code>seam.rs</code>, <code>builtin.rs</code></td><td>The one service context: definitions, providers, consumers</td></tr>
+    <tr><td><code>recipe/</code> → <code>plan/</code></td><td>Declarative expand, then the single plan executor</td></tr>
+    <tr><td><code>host*.rs</code>, <code>incus*.rs</code>, <code>clusterops.rs</code>, <code>ociops.rs</code>, …</td><td>host, incus, kubernetes, oci, llm, postgres, serving operations</td></tr>
+    <tr><td><code>store.rs</code>, <code>tasks.rs</code></td><td>Durable state, tasks and cancellation</td></tr>
+    <tr><td><code>provider*.rs</code>, <code>providers/</code></td><td>Provider lifecycle and the provider executables</td></tr>
   </tbody>
 </table>
 
@@ -1375,7 +1367,7 @@ flowchart LR
 <p class="diagram-alt"><strong>Diagram in words:</strong> A recipe pins inputs and expands into a host plan. The shared plan runner executes its typed tool steps.</p>
 
 <h2>Why not one thing?</h2>
-<p>Without recipes, every caller would hand-write expanded plans and lose version pins, input schemas, and family-specific activation. Without plans, each recipe family would invent its own executor — Cordis C-03 forbids that. So recipes <em>package</em> work; plans <em>execute</em> it.</p>
+<p>Without recipes, every caller would hand-write expanded plans and lose version pins, input schemas, and family-specific activation. Without plans, each recipe family would invent its own executor — the Host Agent has exactly one. So recipes <em>package</em> work; plans <em>execute</em> it.</p>
 <ul>
   <li><strong>Recipe owns</strong> identity (<code>recipeId</code>/<code>recipeVersion</code>), inputs (including secrets), compatibility, source pin (<code>sha256</code>), and an embedded plan.</li>
   <li><strong>Plan owns</strong> the DAG: nodes, dependsOn, validate/assert, retry, recover, compensate, converge.</li>
@@ -1658,13 +1650,12 @@ flowchart TB
 <h2>Examples in-repo</h2>
 <ul>
   <li>Private site deployment: <a href="https://github.com/wunderous/opute-site-deploy">wunderous/opute-site-deploy</a> - <a href="/docs/dogfood/">Publish this site</a></li>
-  <li>Runtime: <code>plugins/llm/ollama/recipes/ollama.yaml</code></li>
-  <li>Tunnel: <code>plugins/tunneling/cloudflare/recipes/</code></li>
-  <li>Install host-recipe: <code>plugins/tunneling/tailscale/recipes/install.yaml</code></li>
+  <li>Runtime: <code>docs/recipes/local-llm.recipe.yaml</code> in wunderous/opute-host-agent</li>
+  <li>Tunnel and install host-recipes: embedded in each provider (<code>crates/host-agent/src/providers/</code>)</li>
 </ul>
 
 <div class="callout">
-  Normative: Cordis C-03 (one executor), ADR-0002 (recipe ownership, immutable inputs, no recursion),
+  Normative: one plan executor, ADR-0002 (recipe ownership, immutable inputs, no recursion),
   ADR-0014 (Platform vs HA validate), ADR-0016 (networking seams as recipe composition).
 </div>
 `,
@@ -2015,8 +2006,7 @@ console.log("wrote robots.txt and sitemap.xml", sitemapPaths.length)
       contact: { url: "https://www.opute.io/docs/" },
     },
     servers: [
-      { url: "http://127.0.0.1:3014", description: "Standalone default" },
-      { url: "http://127.0.0.1:3004", description: "Platform mode default (local)" },
+      { url: "http://127.0.0.1:3014", description: "Default" },
     ],
     paths: {
       "/health": {

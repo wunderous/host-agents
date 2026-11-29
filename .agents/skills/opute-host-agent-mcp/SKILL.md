@@ -147,5 +147,5 @@ Full table: https://www.opute.io/docs/troubleshooting/
 - Tool groups & naming: [reference.md](reference.md)
 - Public docs index: https://www.opute.io/docs/
 - OpenAPI (HTTP edge only): https://www.opute.io/openapi.json
-- Cordis / boundaries (editing HA code): skills `cordis-go`, `host-agent-boundaries`
+- Editing the Host Agent itself: [wunderous/opute-host-agent](https://github.com/wunderous/opute-host-agent) (Rust; its `AGENTS.md` and `openspec/specs/`)
 - Platform enrollment / dogfood rolls: sibling Opute skill `host-agent` (different skill)

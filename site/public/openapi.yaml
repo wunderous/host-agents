@@ -11,11 +11,7 @@
   "servers": [
     {
       "url": "http://127.0.0.1:3014",
-      "description": "Standalone default"
-    },
-    {
-      "url": "http://127.0.0.1:3004",
-      "description": "Platform mode default (local)"
+      "description": "Default"
     }
   ],
   "paths": {
