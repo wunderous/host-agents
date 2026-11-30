@@ -109,7 +109,7 @@
   <li>Standalone defaults to <code>http://127.0.0.1:3014/mcp</code>.</li>
   <li>Use the same value for <code>HOST_MCP_PORT</code>, the health URL, and the client's MCP URL.</li>
   <li>Keep <code>HOST_MCP_BIND_HOST=127.0.0.1</code> for a local client. Check that the port is free and the server is still running.</li>
-  <li>For Windows/WSL, first verify the client can reach an agent running in the same WSL distribution.</li>
+  <li>If the client runs on another machine, it must reach the agent's loopback address, for example through an SSH tunnel.</li>
 </ul>
 
 <h2>Missing <code>OPUTE_REMOTE_AGENT_ID</code></h2>
