@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Opute Host Agent HTTP edge",
-    "version": "0.5.8",
+    "version": "0.5.9",
     "description": "Streamable HTTP MCP transport for Opute Host Agent. Tool schemas are revisioned via tools/list — not frozen in this document. See https://www.opute.io/docs/openapi/",
     "contact": {
       "url": "https://www.opute.io/docs/"
@@ -123,9 +123,9 @@
     "protocolVersion": "2026-07-28",
     "transport": "streamable-http",
     "catalogAuthority": "tools/list",
-    "packageVersion": "0.5.8",
+    "packageVersion": "0.5.9",
     "releaseChannel": "stable",
-    "catalogRevision": "sha256:9a33906cba324661616ed68058fbcba7ede9ec7b5175b4584f68d45b35ca7b36",
+    "catalogRevision": "sha256:3ee0577b1d1cd4a75b1417a415e23571931cd92a80544a24abb3963bb9a16b5c",
     "toolCount": 139,
     "toolNames": [
       "apply_manifest",
