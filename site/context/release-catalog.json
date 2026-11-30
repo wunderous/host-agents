@@ -1,8 +1,8 @@
 {
   "packageName": "@opute/host-agent",
-  "packageVersion": "0.5.8",
-  "releaseChannel": "stable",
-  "catalogRevision": "sha256:9a33906cba324661616ed68058fbcba7ede9ec7b5175b4584f68d45b35ca7b36",
+  "packageVersion": "0.5.9",
+  "releaseChannel": "preview",
+  "catalogRevision": "sha256:3ee0577b1d1cd4a75b1417a415e23571931cd92a80544a24abb3963bb9a16b5c",
   "toolCount": 139,
   "tools": [
     {
@@ -424,6 +424,11 @@
       "idempotent": false,
       "inputSchema": {
         "properties": {
+          "contentSecurityPolicy": {
+            "description": "The app's own Content-Security-Policy, sent with securityHeaders baseline; frame-ancestors 'self' is appended when the policy has none.",
+            "maxLength": 2048,
+            "type": "string"
+          },
           "hostname": {
             "type": "string"
           },
@@ -434,6 +439,14 @@
             "type": "string"
           },
           "namespace": {
+            "type": "string"
+          },
+          "securityHeaders": {
+            "description": "none (the default) publishes the Ingress as is. baseline adds HSTS, nosniff, Referrer-Policy and a frame-ancestors Content-Security-Policy to every response and removes the Server header, through a Traefik middleware the agent owns; it needs the traefik ingress class.",
+            "enum": [
+              "none",
+              "baseline"
+            ],
             "type": "string"
           },
           "serviceName": {
@@ -6212,21 +6225,5 @@
         "type": "object"
       }
     }
-  ],
-  "publishedCanary": {
-    "packageVersion": "0.5.8",
-    "catalogRevision": "sha256:9a33906cba324661616ed68058fbcba7ede9ec7b5175b4584f68d45b35ca7b36",
-    "sourceSha": "67f6507155e968fea4e76ef25f0b3e899062459f",
-    "runId": 46258091472,
-    "runAttempt": 1,
-    "checks": {
-      "explicitIdentity": true,
-      "openHealth": true,
-      "invalidTokenRejected": true,
-      "authenticatedDiscovery": true,
-      "authenticatedToolsList": true,
-      "structuredGetHostInfo": true,
-      "readOnly": true
-    }
-  }
+  ]
 }
