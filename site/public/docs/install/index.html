@@ -121,8 +121,8 @@ npx -y <!--email_off-->@opute/host-agent@0.5.8<!--/email_off--> stop</code></pre
 <h2>Mutations</h2>
 <p>Mutations are denied by default. This first-success path stays read-only. Only start the agent with <code>--allow-mutations</code> (<code>npx -y @opute/host-agent start --allow-mutations</code>), or grant an OAuth client the <code>mutate</code> scope, after reviewing the capability effects, approval requirements, and host-local consequences.</p>
 
-<h2>WSL and production</h2>
-<p>For a first client connection, run the Linux agent and VS Code integration in the same WSL environment. Verify reachability before configuring a client across Windows and WSL.</p>
+<h2>Supported hosts and production</h2>
+<p>The agent runs on Linux, x64 or arm64. WSL2 is untested, and native Windows and macOS are unsupported.</p>
 <p>Production hosts are connected through Opute Platform's <strong>Connect Remote Host</strong> flow. Platform owns enrollment and authorization; use the generated host configuration for that host rather than copying local tutorial credentials.</p>
 
 <p>Related: <a href="/docs/get-started/">First success</a> · <a href="/docs/mcp-clients/">Client configuration</a> · <a href="/docs/troubleshooting/">Troubleshooting</a> · <a href="/docs/configuration/">Configuration</a></p>

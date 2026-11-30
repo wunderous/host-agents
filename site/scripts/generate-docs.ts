@@ -543,8 +543,8 @@ const tutorialStopText =
     : "Stop the foreground process with Ctrl+C in its terminal."
 const tutorialPlatformPrerequisite =
   tutorialCatalog.releaseChannel === "stable"
-    ? "Linux or WSL2, Node.js 18 or newer, npm, and VS Code with HTTP MCP support."
-    : "Linux or WSL2, a Rust toolchain, and VS Code with HTTP MCP support."
+    ? "Linux (x64 or arm64), Node.js 18 or newer, npm, and VS Code with HTTP MCP support."
+    : "Linux (x64 or arm64), a Rust toolchain, and VS Code with HTTP MCP support."
 const tutorialArtifactPrerequisite =
   tutorialCatalog.releaseChannel === "stable"
     ? `Network access to npm and the <a href="https://github.com/wunderous/host-agents/releases/tag/v${tutorialCatalog.packageVersion}">matching Linux binary in GitHub Releases</a>.`
@@ -716,8 +716,8 @@ ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current
 <h2>Mutations</h2>
 <p>Mutations are denied by default. This first-success path stays read-only. Only start the agent with <code>--allow-mutations</code> (<code>npx -y @opute/host-agent start --allow-mutations</code>), or grant an OAuth client the <code>mutate</code> scope, after reviewing the capability effects, approval requirements, and host-local consequences.</p>
 
-<h2>WSL and production</h2>
-<p>For a first client connection, run the Linux agent and VS Code integration in the same WSL environment. Verify reachability before configuring a client across Windows and WSL.</p>
+<h2>Supported hosts and production</h2>
+<p>The agent runs on Linux, x64 or arm64. WSL2 is untested, and native Windows and macOS are unsupported.</p>
 <p>Production hosts are connected through Opute Platform's <strong>Connect Remote Host</strong> flow. Platform owns enrollment and authorization; use the generated host configuration for that host rather than copying local tutorial credentials.</p>
 
 <p>Related: <a href="/docs/get-started/">First success</a> · <a href="/docs/mcp-clients/">Client configuration</a> · <a href="/docs/troubleshooting/">Troubleshooting</a> · <a href="/docs/configuration/">Configuration</a></p>
@@ -745,7 +745,7 @@ ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current
   <li>Standalone defaults to <code>http://127.0.0.1:3014/mcp</code>.</li>
   <li>Use the same value for <code>HOST_MCP_PORT</code>, the health URL, and the client's MCP URL.</li>
   <li>Keep <code>HOST_MCP_BIND_HOST=127.0.0.1</code> for a local client. Check that the port is free and the server is still running.</li>
-  <li>For Windows/WSL, first verify the client can reach an agent running in the same WSL distribution.</li>
+  <li>If the client runs on another machine, it must reach the agent's loopback address, for example through an SSH tunnel.</li>
 </ul>
 
 <h2>Missing <code>OPUTE_REMOTE_AGENT_ID</code></h2>
@@ -824,7 +824,7 @@ flowchart LR
 <p class="badge">Diátaxis</p>
 <h1>Documentation</h1>
 <p class="meta"><strong>Opute Host Agent</strong> gives an authenticated MCP client a read-only way to inspect Linux host facts and discover the capabilities available on that host. It executes explicit typed operations; Opute Platform owns intent, authorization, and durable orchestration across hosts.</p>
-<p class="meta"><strong>For.</strong> Infrastructure operators and agent authors connecting a client to Linux or WSL2. Incus and Kubernetes are optional for the first host-facts check. Need cross-host coordination? <a href="https://platform.opute.io/">Visit Opute Platform</a>.</p>
+<p class="meta"><strong>For.</strong> Infrastructure operators and agent authors connecting a client to a Linux host. Incus and Kubernetes are optional for the first host-facts check. Need cross-host coordination? <a href="https://platform.opute.io/">Visit Opute Platform</a>.</p>
 <p class="meta">Choose a task below. These pages follow <a href="https://diataxis.fr/">Diátaxis</a>. This site is Host Agent dogfood; its current public availability is not an uptime claim.</p>
 
 <div class="doc-index-sections task-start">
@@ -843,7 +843,7 @@ flowchart LR
   <section>
     <h2>How-to</h2>
     <ul>
-      <li><a href="/docs/install/"><strong>Install &amp; run</strong><span>From-source, npm launcher, serve modes, mutations, WSL.</span></a></li>
+      <li><a href="/docs/install/"><strong>Install &amp; run</strong><span>From-source, npm launcher, serve modes, mutations, production.</span></a></li>
       <li><a href="/docs/mcp-clients/"><strong>Connect an MCP client</strong><span>VS Code HTTP setup, with other client paths labelled by verification status.</span></a></li>
       <li><a href="/docs/dogfood/"><strong>Publish this site</strong><span>Public image build; private Host Agent deployment controller.</span></a></li>
       <li><a href="/docs/troubleshooting/"><strong>Troubleshooting</strong><span>401s, mutations denied, wrong port, redacted resume, distributed refused.</span></a></li>
@@ -922,7 +922,7 @@ ${tutorialStartCommand}</code></pre><p>${tutorialLaunchContext} ${tutorialStopTe
 <p>Expect HTTP 401. A request with no Authorization header also returns 401. Use the real token only in your local shell and VS Code password prompt.</p>
 <ul><li>No token or a wrong token gets HTTP 401.</li><li>The configured token connects VS Code; non-empty <code>tools/list</code> includes <code>get_host_info</code>.</li><li><code>get_host_info {}</code> returns structured facts and the selected identity.</li><li>No mutation flag was enabled and no mutating tool was called.</li></ul>
 <h2>Troubleshoot</h2>
-<ul><li><strong>Port in use:</strong> ${tutorialPortHelp}</li><li><strong>401:</strong> match the VS Code input to <code>MCP_AUTH_TOKEN</code>; restart after changing shell environment.</li><li><strong>Empty tools:</strong> refresh the server, verify the URL ends in <code>/mcp</code>, and check <code>tools/list</code>.</li><li><strong>WSL reachability:</strong> run VS Code and the agent in the same WSL context first.</li><li>For other symptoms, see <a href="/docs/troubleshooting/">troubleshooting</a>.</li></ul>
+<ul><li><strong>Port in use:</strong> ${tutorialPortHelp}</li><li><strong>401:</strong> match the VS Code input to <code>MCP_AUTH_TOKEN</code>; restart after changing shell environment.</li><li><strong>Empty tools:</strong> refresh the server, verify the URL ends in <code>/mcp</code>, and check <code>tools/list</code>.</li><li><strong>Unreachable agent:</strong> run VS Code and the agent on the same Linux machine first.</li><li>For other symptoms, see <a href="/docs/troubleshooting/">troubleshooting</a>.</li></ul>
 <h2>Next</h2>
 <p>Inspect <code>list_vms</code> only if Incus is configured. Otherwise read the <a href="/docs/capabilities/">capability reference</a> and <a href="/docs/concepts/#host-agent-and-platform">product boundary</a>. Keep the mutation gate closed.</p>
 `,
@@ -935,7 +935,7 @@ ${tutorialStartCommand}</code></pre><p>${tutorialLaunchContext} ${tutorialStopTe
     body: `
 <p class="badge">How-to</p>
 <h1>Connect an MCP client</h1>
-<p class="meta">Connect VS Code to a Host Agent running in the same Linux or WSL context. The documented path uses Streamable HTTP and a password-prompted Bearer token.</p>
+<p class="meta">Connect VS Code to a Host Agent running on the same Linux machine. The documented path uses Streamable HTTP and a password-prompted Bearer token.</p>
 <h2>VS Code</h2>
 <ol>
   <li>Start Host Agent on loopback and retain <code>MCP_AUTH_TOKEN</code> in the same shell.</li>
@@ -950,8 +950,8 @@ ${tutorialStartCommand}</code></pre><p>${tutorialLaunchContext} ${tutorialStopTe
   <li>Refresh tools and call <code>get_host_info {}</code> to confirm the authenticated path.</li>
 </ol>
 <p>See the official <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">VS Code MCP configuration reference</a>. This site has not yet recorded a human client run for a specific VS Code release; see <a href="/docs/compatibility/">compatibility evidence</a>.</p>
-<h2>WSL and local networking</h2>
-<p>Keep the editor MCP client and Host Agent in a networking context where <code>127.0.0.1:3014</code> reaches the agent. Start with both in the same WSL distribution. If VS Code runs on Windows while the agent runs in WSL, follow the editor's current WSL integration guidance and verify connectivity before configuring MCP.</p>
+<h2>Local networking</h2>
+<p>Keep the editor MCP client and Host Agent in a networking context where <code>127.0.0.1:3014</code> reaches the agent. Start with both on the same Linux machine.</p>
 <h2>Other clients</h2>
 <p>Other clients must support Streamable HTTP MCP and the required Bearer header for this setup. Client-specific recipes are not published as tested until a named version completes the read-only canary.</p>
 <p>Next: <a href="/docs/get-started/">complete the full first-success tutorial</a>.</p>
@@ -970,7 +970,7 @@ ${tutorialStartCommand}</code></pre><p>${tutorialLaunchContext} ${tutorialStopTe
 <ul>
   <li>Launcher runtime: Node.js 18 or newer.</li>
   <li>Packaged Host Agent binaries: Linux x64 and Linux arm64.</li>
-  <li>On Windows, run the Linux binary in WSL and keep the editor and agent in a reachable networking context.</li>
+  <li>Hosts: Linux only. WSL2 is untested; native Windows and macOS are unsupported.</li>
   <li>Transport: authenticated Streamable HTTP at <code>/mcp</code>; public Host Agent does not support stdio.</li>
 </ul>
 <h2>Client evidence</h2>
@@ -1829,7 +1829,7 @@ writeFileSync(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  ${seoMeta("Opute Host Agent — Configure and verify K3s clusters", "Configure K3s servers with authenticated typed MCP operations, inspect membership, and test one-guest recovery through Opute Host Agent.", `${SITE_ORIGIN}/`)}
+  ${seoMeta("Opute Host Agent — Let AI agents safely run your servers", "An open-source MCP server that lets AI assistants operate Linux machines you own through typed tools instead of a shell: read-only until granted, with declared effects and redacted secrets.", `${SITE_ORIGIN}/`)}
   <link rel="stylesheet" href="${CSS}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1839,14 +1839,14 @@ writeFileSync(
   <a class="skip-link" href="#main-content" data-i18n="nav.skip">Skip to main content</a>
 ${nav("home")}
   <main class="hero home-hero" id="main-content" lang="en">
-    <p class="eyebrow">Opute Host Agent · for Linux operators and agent authors</p>
-    <h1>Configure and verify K3s clusters through Opute Host Agent.</h1>
+    <p class="eyebrow">Opute Host Agent · open source, for Linux machines you own</p>
+    <h1>Let AI agents safely run your servers.</h1>
     <p class="lede">
-      Use authenticated, typed MCP operations to provision K3s servers, inspect membership, and test recovery. In a local three-server test, a typed API write and read succeeded after one guest stopped. The guests shared one physical host, so this proves guest-level behavior only. Opute Platform coordinates authorized work across hosts; Host Agent executes each host-scoped operation.
+      Opute Host Agent gives an AI assistant such as Claude, Cursor or VS Code typed MCP tools for your own machines instead of a shell: host inspection, Incus VMs and containers, K3s clusters, databases, image registries and tunnels. Every tool declares its effect, every client is read-only until you grant it more, and secrets are redacted from results. Opute Platform coordinates authorized work across hosts; Host Agent executes each host-scoped operation.
     </p>
     <div class="cta">
-      <a class="btn primary" href="/docs/availability/#local-host-agent-test">See the K3s setup and one-guest test</a>
-      <a class="btn ghost" href="/docs/get-started/">Start with an authenticated read-only check</a>
+      <a class="btn primary" href="/docs/get-started/">Start with an authenticated read-only check</a>
+      <a class="btn ghost" href="/docs/availability/#local-host-agent-test">See the K3s setup and one-guest test</a>
     </div>
     <p class="home-product-boundary"><strong>Test scope:</strong> ${localHAProof.readyWhileOneGuestStopped} of ${localHAProof.serverCount} nodes stayed Ready with one Incus guest stopped; the provider reported no external HA endpoint. <a href="/docs/availability/">Read all evidence and limits</a>.</p>
     <div class="home-hero-proof" aria-label="Local K3s test results">
