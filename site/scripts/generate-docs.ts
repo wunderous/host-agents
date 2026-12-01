@@ -1958,6 +1958,21 @@ writeFileSync(join(root, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SIT
 writeFileSync(join(root, "sitemap.xml"), sitemap)
 console.log("wrote robots.txt and sitemap.xml", sitemapPaths.length)
 
+// RFC 9116. Expires is fixed so the build stays reproducible; move it forward before it passes.
+mkdirSync(join(root, ".well-known"), { recursive: true })
+writeFileSync(
+  join(root, ".well-known", "security.txt"),
+  [
+    "Contact: https://github.com/wunderous/opute-host-agent/security/advisories/new",
+    "Expires: 2027-11-30T00:00:00.000Z",
+    "Policy: https://github.com/wunderous/opute-host-agent/blob/main/SECURITY.md",
+    "Preferred-Languages: en",
+    `Canonical: ${SITE_ORIGIN}/.well-known/security.txt`,
+    "",
+  ].join("\n"),
+)
+console.log("wrote .well-known/security.txt")
+
 // Search index from generated page bodies
 {
   const strip = (html: string) =>

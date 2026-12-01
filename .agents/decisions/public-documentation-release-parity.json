@@ -141,7 +141,7 @@
     {
       "kind": "file",
       "path": "site/scripts/generate-docs.ts",
-      "digest": "30fa25a5e3f1bcd848579d8ae5fea02cd81dc6095688aa693203285bb6395f5b",
+      "digest": "f5310fea39eceecb864703ec7737b5d6100bd6e60ef31c60b7db18aaa89664e8",
       "note": "Release-aware tutorial prerequisites, launch steps, and generated reference authority"
     },
     {
