@@ -1,0 +1,5 @@
+Contact: https://github.com/wunderous/opute-host-agent/security/advisories/new
+Expires: 2027-11-30T00:00:00.000Z
+Policy: https://github.com/wunderous/opute-host-agent/blob/main/SECURITY.md
+Preferred-Languages: en
+Canonical: https://www.opute.io/.well-known/security.txt
