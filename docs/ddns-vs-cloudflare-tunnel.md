@@ -50,7 +50,7 @@ The sibling [`cloudflare-ddns`](../../cloudflare-ddns) compose updates `opute.io
 
 ### Limitations
 
-- Requires **`cloudflared`** (or Opute host agent tools such as `ensure_cloudflared_tunnel`).
+- Requires **`cloudflared`** (or Opute host agent tools such as `opute.capability.tunneling.ensure-host-tunnel`).
 - Cloudflare account, tunnel, and DNS configuration.
 - Not a drop-in for “expose raw TCP on port 22” without explicit tunnel config.
 
@@ -58,9 +58,9 @@ The sibling [`cloudflare-ddns`](../../cloudflare-ddns) compose updates `opute.io
 
 Native host tools (catalog-excluded) own the **local** side:
 
-- `ensure_cloudflared_tunnel` — install/run `cloudflared` with run token
-- `probe_host_exposure` — local target + tunnel health
-- `remove_host_exposure` — stop connector
+- `opute.capability.tunneling.ensure-host-tunnel` — install/run `cloudflared` with run token
+- `opute.capability.tunneling.probe-host-tunnel` — local target + tunnel health
+- `opute.capability.tunneling.remove-host-tunnel` — stop connector
 
 Upstream Cloudflare API work (tunnel create, ingress, DNS CNAME) is moving to a **host MCP plugin** runtime (Cloudflare MCP on the execution host), not the Opute CPC server. See the Opute monorepo plan for host MCP plugins.
 
@@ -105,4 +105,4 @@ If a DDNS updater (e.g. `favonia/cloudflare-ddns`) remains configured for the sa
 ## Related reading
 
 - Opute monorepo: `AGENTS.md` → **Host public exposure**
-- Tool catalog: `schemas/all-tools.json` (`ensure_cloudflared_tunnel`, `probe_host_exposure`, …)
+- Tool catalog: `schemas/all-tools.json` (`opute.capability.tunneling.ensure-host-tunnel`, `opute.capability.tunneling.probe-host-tunnel`, …)
