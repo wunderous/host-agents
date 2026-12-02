@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Opute Host Agent HTTP edge",
-    "version": "0.5.9",
+    "version": "0.6.0",
     "description": "Streamable HTTP MCP transport for Opute Host Agent. Tool schemas are revisioned via tools/list — not frozen in this document. See https://www.opute.io/docs/openapi/",
     "contact": {
       "url": "https://www.opute.io/docs/"
@@ -123,9 +123,9 @@
     "protocolVersion": "2026-07-28",
     "transport": "streamable-http",
     "catalogAuthority": "tools/list",
-    "packageVersion": "0.5.9",
+    "packageVersion": "0.6.0",
     "releaseChannel": "stable",
-    "catalogRevision": "sha256:3ee0577b1d1cd4a75b1417a415e23571931cd92a80544a24abb3963bb9a16b5c",
+    "catalogRevision": "sha256:3dc7177704c5b8594c63824dde54e64f1d2953819d1823928e7105332bbf9f50",
     "toolCount": 139,
     "toolNames": [
       "apply_manifest",
@@ -154,7 +154,7 @@
       "ensure_host_file",
       "ensure_host_service_supervisor",
       "ensure_host_tool",
-      "ensure_local_llm_k3s_proxy",
+      "ensure_local_llm_cluster_proxy",
       "ensure_local_llm_relay",
       "ensure_local_llm_server_binary",
       "ensure_oci_builder",
@@ -228,7 +228,7 @@
       "recover_bridge",
       "release_postgresql_service_relay",
       "remove_host_file",
-      "remove_local_llm_k3s_proxy",
+      "remove_local_llm_cluster_proxy",
       "remove_local_llm_model",
       "remove_local_llm_relay",
       "remove_postgresql_service",
