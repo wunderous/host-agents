@@ -81,7 +81,7 @@
     {
       "kind": "file",
       "path": "site/context/release-catalog.json",
-      "digest": "de1baae08d3e7cf9779448f28efed649014fddcd2ed72592c31b5039b8778d66",
+      "digest": "092e0b7183163d76a3cd93915bcdcd95af668c23855cc2a444f3b2aaf588cd16",
       "note": "Current published package, catalog revision, and read-only canary provenance"
     },
     {
@@ -93,7 +93,7 @@
     {
       "kind": "file",
       "path": "npm/local-host-agent/package.json",
-      "digest": "69460fbdf880c8cca91aa5dfb04488ec79036d251e71f819c2bdf8e5b94f9648",
+      "digest": "a92af5675d4b2d64a3358656df2ebdc0a404be790cdb4e777b94d7d5d15d279b",
       "note": "Published package name and release version"
     },
     {
@@ -141,7 +141,7 @@
     {
       "kind": "file",
       "path": "site/scripts/generate-docs.ts",
-      "digest": "f5310fea39eceecb864703ec7737b5d6100bd6e60ef31c60b7db18aaa89664e8",
+      "digest": "8616d06f9097d51175b153b6d9fa0fcb9665b947451b9e82d3321cc4760022e6",
       "note": "Release-aware tutorial prerequisites, launch steps, and generated reference authority"
     },
     {

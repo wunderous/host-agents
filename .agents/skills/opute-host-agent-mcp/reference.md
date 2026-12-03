@@ -9,7 +9,7 @@ Prefer live `tools/list`. Grouping below is navigational (178-tool capture order
 | Catalog / session | `get_capability_catalog`, `list_agents` |
 | Host | `get_host_info`, `run_host_command`, `ensure_host_file` |
 | Guests (Incus) | `list_vms`, `create_vm`, `provision_vm`, `start_vm`, `delete_vm` |
-| Kubernetes | `apply_manifest`, `list_pods`, `get_k8s_resource`, `opute.capability.kubernetes.*` |
+| Kubernetes | `apply_manifest`, `list_pods`, `get_cluster_resource`, `opute.capability.kubernetes.*` |
 | K3s membership | `opute.capability.kubernetes.provision`, `.join-node`, `.recover-quorum` |
 | OCI | `build_and_push_oci_image`, `ensure_oci_builder`, `install_oci_registry` |
 | Recipes / plans | `validate_host_local_recipe`, `run_host_local_recipe`, `run_host_plan`, `get_host_plan_run` |

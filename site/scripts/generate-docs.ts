@@ -998,7 +998,7 @@ ${tutorialStartCommand}</code></pre><p>${tutorialLaunchContext} ${tutorialStopTe
 <h2>Inspect VM inventory when Incus is configured</h2>
 <p>Call <code>list_vms</code> only on a host with its Incus provider available. This is inventory discovery; creating, changing, or deleting a guest is a separate mutating operation and is outside the first-success tutorial.</p>
 <h2>Discover Kubernetes clusters when configured</h2>
-<p>Use <code>list_kubernetes_clusters</code> only when the host has an available Kubernetes provider and the intended source is known. An empty inventory and a failed inventory probe are different outcomes; read the structured response and error status.</p>
+<p>Use <code>list_compute_clusters</code> only when the host has an available Kubernetes provider and the intended source is known. An empty inventory and a failed inventory probe are different outcomes; read the structured response and error status.</p>
 <h2>Plan cluster setup and availability</h2>
 <p>Host Agent can provision and configure K3s server membership through typed operations. A local test used ${localHAProof.serverCount} Incus server containers with ${localHAProof.datastoreMode}; after one guest stopped, ${localHAProof.readyWhileOneGuestStopped} of ${localHAProof.serverCount} Kubernetes nodes remained Ready and a typed API write and read succeeded. Those guests shared one physical host. See <a href="/docs/availability/#local-host-agent-test">the test record and its exact scope</a>.</p>
 <div class="callout"><strong>Product boundary.</strong> Host Agent executes explicit typed operations against one host. Platform owns intent, authorization, and durable orchestration across hosts. Read <a href="/docs/concepts/#host-agent-and-platform">how they fit together</a>.</div>
