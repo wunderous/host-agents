@@ -81,7 +81,7 @@
     {
       "kind": "file",
       "path": "site/context/release-catalog.json",
-      "digest": "092e0b7183163d76a3cd93915bcdcd95af668c23855cc2a444f3b2aaf588cd16",
+      "digest": "274f2fd8648f370969e977be26bd04c06805cb046743df86af0764a42ded8288",
       "note": "Current published package, catalog revision, and read-only canary provenance"
     },
     {
