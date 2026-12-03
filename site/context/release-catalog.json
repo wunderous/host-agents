@@ -1,8 +1,8 @@
 {
   "packageName": "@opute/host-agent",
-  "packageVersion": "0.6.0",
-  "releaseChannel": "stable",
-  "catalogRevision": "sha256:3dc7177704c5b8594c63824dde54e64f1d2953819d1823928e7105332bbf9f50",
+  "packageVersion": "0.7.0",
+  "releaseChannel": "preview",
+  "catalogRevision": "sha256:04ab3f5968c4c108751e469b3f6f5f15c058bd92930ed6b16a909c599da0a02a",
   "toolCount": 139,
   "tools": [
     {
@@ -4424,7 +4424,7 @@
           "runtime": {
             "enum": [
               "process",
-              "podman",
+              "container-engine",
               "kubernetes"
             ],
             "type": "string"
@@ -6225,21 +6225,5 @@
         "type": "object"
       }
     }
-  ],
-  "publishedCanary": {
-    "packageVersion": "0.6.0",
-    "catalogRevision": "sha256:3dc7177704c5b8594c63824dde54e64f1d2953819d1823928e7105332bbf9f50",
-    "sourceSha": "25e62b8d8593de0bd98879b04c2ed35c3dd41896",
-    "runId": 46804451836,
-    "runAttempt": 1,
-    "checks": {
-      "explicitIdentity": true,
-      "openHealth": true,
-      "invalidTokenRejected": true,
-      "authenticatedDiscovery": true,
-      "authenticatedToolsList": true,
-      "structuredGetHostInfo": true,
-      "readOnly": true
-    }
-  }
+  ]
 }

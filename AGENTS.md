@@ -78,7 +78,7 @@ generated `dist/` artifacts, secrets, or unrelated formatting changes.
 
 Opute owns intent, authorization, and durable orchestration; the Host Agent
 executes explicit typed host capabilities. Host MCP inventory tools
-(`list_vms`, `list_clusters` / `list_kubernetes_clusters`) omit caller
+(`list_vms`, `list_compute_clusters`) omit caller
 `hostId` — identity is `OPUTE_REMOTE_AGENT_ID` or a wire prefix. Preserve
 standalone isolation and fail-closed validation. Shared WSL services, listeners, Incus capacity, and
 production-like rollouts may be used by other worktrees — load

@@ -97,7 +97,7 @@ npx -y @opute/host-agent url   # http://127.0.0.1:3014/mcp
 ## Mandatory workflow
 
 1. **Discover** — `tools/list` or `get_capability_catalog`. Catalogs are revisioned; never treat memorized names as authority.
-2. **Read first** — Prefer `get_host_info`, `list_vms`, `list_pods`, `get_k8s_resource` before mutations.
+2. **Read first** — Prefer `get_host_info`, `list_vms`, `list_pods`, `get_cluster_resource` before mutations.
 3. **Check gates** — Standalone mutations need `OPUTE_STANDALONE_ALLOW_MUTATIONS=true`. Platform mode uses enrollment policy.
 4. **Call by catalog name** — Exact tool id + schema-valid args. No free-form shell as a substitute.
 5. **Handle tasks** — Long ops may return a task envelope; poll until terminal (use the repo MCP task client when available).
