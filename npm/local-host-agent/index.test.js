@@ -190,6 +190,7 @@ test('background daemon start/status/stop owns its listener and strips platform 
   const fakeBinary = path.join(fakeDir, 'fake-host-agent.js')
   const envReport = path.join(runtimeDir, 'env.json')
   fs.writeFileSync(fakeBinary, `#!/usr/bin/env node
+if (process.argv[2] === '--version') { console.log('9.9.9-fake'); process.exit(0) }
 const fs = require('node:fs')
 const http = require('node:http')
 fs.writeFileSync(process.env.FAKE_ENV_REPORT, JSON.stringify({
@@ -247,6 +248,8 @@ process.on('SIGINT', stop)
   const statusJson = JSON.parse(status.stdout)
   assert.equal(statusJson.running, true)
   assert.equal(statusJson.healthy, true)
+  assert.equal(statusJson.launcherVersion, packageVersion)
+  assert.equal(statusJson.agentVersion, '9.9.9-fake')
   const childEnv = JSON.parse(fs.readFileSync(envReport, 'utf8'))
   assert.deepEqual(childEnv, {
     mcpUrl: null,
@@ -262,6 +265,50 @@ process.on('SIGINT', stop)
   await execFileAsync(process.execPath, [indexPath, 'stop'], { env, timeout: 15_000 })
   await waitForClosed(`http://127.0.0.1:${port}/health`)
   assert.equal(fs.existsSync(path.join(runtimeDir, 'daemon.json')), false)
+})
+
+// A stand-in agent that answers --version and records every other start.
+function versionBinary(version = '9.9.9-fake') {
+  const agent = markerBinary()
+  fs.writeFileSync(agent.binary, `#!/bin/sh\n[ "$*" = "--version" ] && { echo "${version}"; exit 0; }\necho "$*" > "${path.join(path.dirname(agent.binary), 'ran')}"\nexit 0\n`, { mode: 0o755 })
+  return agent
+}
+
+// D66: the launcher answers its own version and the agent's without starting
+// the agent, so no agent identity is needed.
+for (const command of ['version', '--version']) {
+  test(`${command} prints the launcher and agent versions without starting the agent`, { skip: process.platform !== 'linux' }, async () => {
+    const agent = versionBinary()
+    const env = { ...launcherTestEnv, OPUTE_HOST_AGENT_BINARY: agent.binary }
+    delete env.OPUTE_REMOTE_AGENT_ID
+    const { stdout } = await execFileAsync(process.execPath, [indexPath, command], { env, timeout: 10_000 })
+    assert.equal(stdout, `@opute/host-agent ${packageVersion}\nhost-agent 9.9.9-fake\n`)
+    assert.equal(agent.ran(), false)
+  })
+}
+
+test('version names the launcher and fails when the agent binary cannot run', async () => {
+  const env = { ...launcherTestEnv, OPUTE_HOST_AGENT_BINARY: path.join(os.tmpdir(), 'opute-missing-host-agent-binary') }
+  await assert.rejects(
+    execFileAsync(process.execPath, [indexPath, 'version'], { env, timeout: 10_000 }),
+    error => error.code === 1
+      && error.stdout === `@opute/host-agent ${packageVersion}\n`
+      && /host-agent version unavailable/.test(error.stderr)
+  )
+})
+
+test('status names the launcher version when no daemon runs', async () => {
+  const env = {
+    ...launcherTestEnv,
+    OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'opute-status-')),
+    HOST_MCP_PORT: String(await freePort()),
+  }
+  const status = await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 }).catch(error => error)
+  assert.equal(status.code, 1)
+  const json = JSON.parse(status.stdout)
+  assert.equal(json.running, false)
+  assert.equal(json.launcherVersion, packageVersion)
+  assert.equal(json.agentVersion, null)
 })
 
 test('start --allow-mutations creates the workload slice before the agent starts', { skip: process.platform !== 'linux' }, async () => {

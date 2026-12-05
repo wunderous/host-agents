@@ -58,8 +58,9 @@ the message shows the slice to create by hand.
 | `start --background` / `-d` | Daemonize, write pid state, print MCP URL |
 | `start --allow-mutations` | Let the `MCP_AUTH_TOKEN` bearer run tools that change the host; creates the workload slice if it is missing |
 | `stop` | Stop a background daemon started by this launcher |
-| `status` | JSON status (`running`, `healthy`, `url`) |
+| `status` | JSON status (`running`, `healthy`, `url`, `launcherVersion`, `agentVersion`) |
 | `url` | Print the MCP URL |
+| `version` / `--version` | Print the launcher and agent versions without starting the agent |
 
 ## Environment
 

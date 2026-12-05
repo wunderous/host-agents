@@ -360,6 +360,14 @@ function requireCanonicalAgentID(env = process.env) {
   }
 }
 
+// D66: what the agent binary says with --version, which it answers before
+// it reads any setting; null when it cannot run.
+function agentVersion(binary) {
+  const result = spawnSync(binary, ['--version'], { encoding: 'utf8', timeout: 10_000, env: { PATH: process.env.PATH || '' } })
+  const version = result.status === 0 ? String(result.stdout).trim() : ''
+  return version || null
+}
+
 function printUsage() {
   console.log(`Usage: opute-host-agent <command>
 
@@ -371,8 +379,9 @@ Commands:
                            creates ~/.config/systemd/user/opute-workload.slice
                            (the limits changes run under) unless one exists.
   stop                     Stop a background daemon started by this launcher
-  status                   Show daemon/listener status and MCP URL
+  status                   Show daemon/listener status, MCP URL and versions
   url                      Print the MCP URL (http://127.0.0.1:3014/mcp by default)
+  version, --version       Print the launcher and agent versions
 
 Environment:
   HOST_MCP_PORT            Listen port (default 3014)
@@ -455,6 +464,7 @@ async function startBackground(binary, passthroughArgs) {
     instanceId,
     startedAt: new Date().toISOString(),
     logPath,
+    agentVersion: agentVersion(binary),
   })
   try {
     await waitForOwnedHealth(health, instanceId, HEALTH_WAIT_MS, () => {
@@ -512,8 +522,19 @@ async function cmdStatus() {
     pid: running ? state.pid : null,
     url,
     health,
+    launcherVersion: packageVersion,
+    agentVersion: running ? state.agentVersion || null : null,
   }))
   return running && healthy ? 0 : 1
+}
+
+async function cmdVersion() {
+  console.log(`@opute/host-agent ${packageVersion}`)
+  const binary = await resolveBinary()
+  const version = agentVersion(binary)
+  if (!version) throw new Error(`host-agent version unavailable: ${binary} --version did not answer`)
+  console.log(`host-agent ${version}`)
+  return 0
 }
 
 async function cmdUrl() {
@@ -526,6 +547,7 @@ async function cmdUrl() {
 
 async function main() {
   const argv = process.argv.slice(2)
+  if (argv[0] === '--version') return cmdVersion()
   // Backward-compatible: bare invocation with no args starts foreground (tests + local use).
   const command = argv[0] && !argv[0].startsWith('-') ? argv[0] : 'start'
   const rest = command === argv[0] ? argv.slice(1) : argv
@@ -537,6 +559,7 @@ async function main() {
   if (command === 'stop') return cmdStop()
   if (command === 'status') return cmdStatus()
   if (command === 'url') return cmdUrl()
+  if (command === 'version') return cmdVersion()
   if (command !== 'start') {
     printUsage()
     throw new Error(`unknown command: ${command}`)
