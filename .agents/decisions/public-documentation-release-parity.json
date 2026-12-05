@@ -81,7 +81,7 @@
     {
       "kind": "file",
       "path": "site/context/release-catalog.json",
-      "digest": "bd2966ad08ee6d04f37cae457add0241d681db8259e30dc708c54f61a9dd5379",
+      "digest": "c25266a7c4d048da3b4916f15adf579717c03e5af2b78e4814efb755ddf5077b",
       "note": "Current published package, catalog revision, and read-only canary provenance"
     },
     {
@@ -141,7 +141,7 @@
     {
       "kind": "file",
       "path": "site/scripts/generate-docs.ts",
-      "digest": "8616d06f9097d51175b153b6d9fa0fcb9665b947451b9e82d3321cc4760022e6",
+      "digest": "80b17aca7396bffb22da08aa3bbed01f4bd86ce81501a0bb6b7d8baddc7aceec",
       "note": "Release-aware tutorial prerequisites, launch steps, and generated reference authority"
     },
     {
