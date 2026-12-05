@@ -731,6 +731,7 @@ ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current
 <p class="badge">How-to</p>
 <h1>Troubleshooting</h1>
 <p class="meta">Use the symptom to identify whether the server is live, the client is authenticated, and the requested provider is available.</p>
+<p>When you report a problem, include the launcher and agent versions that <code>npx @opute/host-agent version</code> prints (launcher 0.7.3 and later).</p>
 
 <h2>HTTP 401 from <code>/mcp</code></h2>
 <ol>
