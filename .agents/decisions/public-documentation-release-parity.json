@@ -81,7 +81,7 @@
     {
       "kind": "file",
       "path": "site/context/release-catalog.json",
-      "digest": "29d84d15b6b0f9082341a30b180528fc8b147998d80c071531e6efe13f7d09f3",
+      "digest": "37079178dec3d6cf7d52b2ba751a6541bfb15e7ca8d79e7eb703150d99c10787",
       "note": "Current published package, catalog revision, and read-only canary provenance"
     },
     {
@@ -93,7 +93,7 @@
     {
       "kind": "file",
       "path": "npm/local-host-agent/package.json",
-      "digest": "e04b13e4b7187c630b67c012c305b159bdc617bc3ca18cd6e63b903ea3b1eeb0",
+      "digest": "dbec89465a0bdc036f4fb27e2abeca6ea0d87d99c149c5f5edc5136b6773f5f9",
       "note": "Published package name and release version"
     },
     {
