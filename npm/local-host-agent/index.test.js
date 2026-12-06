@@ -23,31 +23,132 @@ launcherTestEnv.OPUTE_REMOTE_AGENT_ID = 'npm-launcher-test-' + crypto.randomUUID
 // launcher writes this exact text (D56).
 const WORKLOAD_SLICE_UNIT = '[Unit]\nDescription=Opute killable workload slice (opute-host-resource-policy.v2)\n\n[Slice]\nMemoryHigh=10G\nMemoryMax=11G\nMemorySwapMax=1G\nCPUQuota=600%\nCPUWeight=100\nTasksMax=4096\n'
 
-// A fake `systemctl` first on PATH and a private XDG_CONFIG_HOME. It logs
-// each call, answers `--user cat opute-workload.slice` from the config dir
-// (or `elsewhere`), and fails every call when there is no user manager.
-function fakeSystemd({ userManager = true, elsewhere = false } = {}) {
+// A fake user manager: `systemctl` and `loginctl` first on PATH and a private
+// XDG_CONFIG_HOME. `systemctl` logs each call and fails every call when there
+// is no user manager. It answers `--user cat opute-workload.slice` from the
+// config dir (or `elsewhere`), and runs an opute-host-agent unit as systemd
+// would: ExecStart with the unit's EnvironmentFile, and only FAKE_* and HOME
+// from the manager's own environment, its output appended to StandardOutput.
+// `loginctl` answers Linger.
+const FAKE_SYSTEMCTL = `
+const fs = require('node:fs')
+const path = require('node:path')
+const { spawn } = require('node:child_process')
+const [log, state, userManager, elsewhere] = process.argv.slice(2, 6)
+const args = process.argv.slice(6)
+fs.appendFileSync(log, args.join(' ') + '\\n')
+if (userManager !== '1') process.exit(1)
+const unitDir = path.join(process.env.XDG_CONFIG_HOME, 'systemd', 'user')
+const unit = args[args.length - 1]
+const service = /^opute-host-agent(-[0-9a-f]{8})?\\.service$/.test(unit)
+const pidFile = path.join(state, unit + '.pid')
+const enabled = path.join(state, unit + '.enabled')
+const alive = () => {
+  try { const pid = Number(fs.readFileSync(pidFile, 'utf8')); process.kill(pid, 0); return pid } catch { return 0 }
+}
+const unquote = value => value.replace(/\\\\(.)/g, '$1')
+const stop = () => {
+  const pid = alive()
+  if (pid) {
+    process.kill(pid, 'SIGTERM')
+    const deadline = Date.now() + 5000
+    while (alive() && Date.now() < deadline) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
+  }
+  fs.rmSync(pidFile, { force: true })
+}
+const start = () => {
+  const text = fs.readFileSync(path.join(unitDir, unit), 'utf8')
+  const value = key => (text.match(new RegExp('^' + key + '=(.*)$', 'm')) || [])[1]
+  const argv = [...value('ExecStart').matchAll(/"((?:[^"\\\\]|\\\\.)*)"/g)]
+    .map(match => unquote(match[1]).replace(/%%/g, '%').replace(/\\$\\$/g, '$'))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('FAKE_') || key === 'HOME'))
+  for (const line of fs.readFileSync(value('EnvironmentFile'), 'utf8').split('\\n')) {
+    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)="((?:[^"\\\\]|\\\\.)*)"$/)
+    if (match) env[match[1]] = unquote(match[2])
+  }
+  const out = fs.openSync(value('StandardOutput').replace(/^append:/, ''), 'a')
+  const child = spawn(argv[0], argv.slice(1), { detached: true, stdio: ['ignore', out, out], env })
+  child.unref()
+  fs.writeFileSync(pidFile, String(child.pid))
+}
+const line = args.join(' ')
+if (line === '--user cat opute-workload.slice') {
+  process.exit(elsewhere === '1' || fs.existsSync(path.join(unitDir, 'opute-workload.slice')) ? 0 : 1)
+}
+if (line === '--user show-environment' || line === '--user daemon-reload') process.exit(0)
+if (!service) process.exit(1)
+if (line === '--user enable ' + unit) {
+  if (!fs.existsSync(path.join(unitDir, unit))) process.exit(1)
+  fs.writeFileSync(enabled, '')
+  process.exit(0)
+}
+if (line === '--user restart ' + unit) { stop(); start(); process.exit(0) }
+if (line === '--user disable --now ' + unit) { stop(); fs.rmSync(enabled, { force: true }); process.exit(0) }
+if (line === '--user is-active ' + unit) process.exit(alive() ? 0 : 3)
+if (line === '--user is-enabled ' + unit) process.exit(fs.existsSync(enabled) ? 0 : 1)
+if (line === '--user show -p MainPID --value ' + unit) { console.log(alive()); process.exit(0) }
+process.exit(1)
+`
+
+function fakeSystemd({ userManager = true, elsewhere = false, linger = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-fake-systemd-'))
   const bin = path.join(dir, 'bin')
   const config = path.join(dir, 'config')
+  const state = path.join(dir, 'state')
   const log = path.join(dir, 'systemctl.log')
   fs.mkdirSync(bin)
+  fs.mkdirSync(state)
+  fs.writeFileSync(path.join(dir, 'systemctl.js'), FAKE_SYSTEMCTL)
   fs.writeFileSync(path.join(bin, 'systemctl'), `#!/bin/sh
-echo "$*" >> "${log}"
-[ "${userManager ? 1 : 0}" = 1 ] || exit 1
-case "$*" in
-  "--user cat opute-workload.slice")
-    [ "${elsewhere ? 1 : 0}" = 1 ] && exit 0
-    [ -f "$XDG_CONFIG_HOME/systemd/user/opute-workload.slice" ] ;;
-  "--user show-environment"|"--user daemon-reload") exit 0 ;;
-  *) exit 1 ;;
-esac
+exec "${process.execPath}" "${path.join(dir, 'systemctl.js')}" "${log}" "${state}" ${userManager ? 1 : 0} ${elsewhere ? 1 : 0} "$@"
 `, { mode: 0o755 })
+  fs.writeFileSync(path.join(bin, 'loginctl'), `#!/bin/sh
+[ "$1" = show-user ] && [ "$3 $4 $5" = "-p Linger --value" ] && { echo ${linger ? 'yes' : 'no'}; exit 0; }
+exit 1
+`, { mode: 0o755 })
+  const units = path.join(config, 'systemd', 'user')
   return {
     env: { PATH: `${bin}${path.delimiter}${process.env.PATH}`, XDG_CONFIG_HOME: config },
-    slice: path.join(config, 'systemd', 'user', 'opute-workload.slice'),
+    slice: path.join(units, 'opute-workload.slice'),
+    unit: name => path.join(units, name),
+    settings: name => path.join(config, 'opute', 'launcher', name),
     calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []),
   }
+}
+
+// D68: the unit and settings file of a runtime directory set by
+// OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR.
+function serviceId(runtimeDir) {
+  return crypto.createHash('sha256').update(path.resolve(runtimeDir)).digest('hex').slice(0, 8)
+}
+
+// A stand-in agent that serves /health with its instance id and reports its
+// arguments and environment to FAKE_ENV_REPORT.
+function serviceAgent() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-service-agent-'))
+  const binary = path.join(dir, 'fake-host-agent.js')
+  fs.writeFileSync(binary, `#!/usr/bin/env node
+if (process.argv[2] === '--version') { console.log('9.9.9-fake'); process.exit(0) }
+const fs = require('node:fs')
+const http = require('node:http')
+if (process.env.FAKE_ENV_REPORT) fs.writeFileSync(process.env.FAKE_ENV_REPORT, JSON.stringify({
+  args: process.argv.slice(2),
+  env: Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('FAKE_'))),
+}))
+if (process.env.FAKE_EXIT) process.exit(Number(process.env.FAKE_EXIT))
+const server = http.createServer((request, response) => {
+  if (request.url === '/health') {
+    response.end(JSON.stringify({ ok: true, localInstanceId: process.env.OPUTE_LOCAL_HOST_AGENT_INSTANCE_ID || null }))
+    return
+  }
+  response.end('{}')
+})
+server.listen(Number(process.env.HOST_MCP_PORT), process.env.HOST_MCP_BIND_HOST)
+const stop = () => server.close(() => process.exit(0))
+process.on('SIGTERM', stop)
+process.on('SIGINT', stop)
+`, { mode: 0o700 })
+  return { binary, report: path.join(dir, 'report.json') }
 }
 
 // A stand-in agent for foreground starts: records that it ran, then exits.
@@ -143,6 +244,7 @@ test('start requires an explicit canonical Host Agent identity before resolving 
       execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
         env: {
           ...launcherTestEnv,
+          ...fakeSystemd({ userManager: false }).env,
           OPUTE_REMOTE_AGENT_ID: '',
           OPUTE_HOST_AGENT_BINARY: path.join(runtimeDir, 'missing-binary'),
           OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: path.join(runtimeDir, 'runtime'),
@@ -217,6 +319,7 @@ process.on('SIGTERM', stop)
 process.on('SIGINT', stop)
 `, { mode: 0o700 })
 
+  // D68: without a user manager the daemon is a process, as before.
   const env = {
     ...launcherTestEnv,
     OPUTE_HOST_AGENT_BINARY: fakeBinary,
@@ -233,10 +336,12 @@ process.on('SIGINT', stop)
     OPUTE_AGENT_MODE: 'standalone',
     OPUTE_HOST_ALLOW_MUTATIONS: 'true',
     OPUTE_STANDALONE_ALLOW_MUTATIONS: 'true',
-    ...fakeSystemd().env,
+    ...fakeSystemd({ userManager: false }).env,
   }
-  const started = await execFileAsync(process.execPath, [indexPath, 'start', '--background', '--allow-mutations'], { env, timeout: 20_000 })
+  const started = await execFileAsync(process.execPath, [indexPath, 'start', '--background'], { env, timeout: 20_000 })
   assert.equal(started.stdout.trim(), `http://127.0.0.1:${port}/mcp`)
+  assert.match(started.stderr, /no systemd user session/)
+  assert.match(started.stderr, /stops when this session ends/)
   const daemonStatePath = path.join(runtimeDir, 'daemon.json')
   const firstState = JSON.parse(fs.readFileSync(daemonStatePath, 'utf8'))
   const startedAgain = await execFileAsync(process.execPath, [indexPath, 'start', '--background'], { env, timeout: 20_000 })
@@ -250,6 +355,8 @@ process.on('SIGINT', stop)
   assert.equal(statusJson.healthy, true)
   assert.equal(statusJson.launcherVersion, packageVersion)
   assert.equal(statusJson.agentVersion, '9.9.9-fake')
+  assert.equal(statusJson.mode, 'process')
+  assert.equal(statusJson.startsAtBoot, false)
   const childEnv = JSON.parse(fs.readFileSync(envReport, 'utf8'))
   assert.deepEqual(childEnv, {
     mcpUrl: null,
@@ -257,7 +364,7 @@ process.on('SIGINT', stop)
     agentId: 'test-local-agent-identity',
     reverseTunnel: null,
     leftover: [],
-    args: ['--transport=http', '--allow-mutations'],
+    args: ['--transport=http'],
     transport: null,
     localInstanceId: secondState.instanceId,
   })
@@ -265,6 +372,238 @@ process.on('SIGINT', stop)
   await execFileAsync(process.execPath, [indexPath, 'stop'], { env, timeout: 15_000 })
   await waitForClosed(`http://127.0.0.1:${port}/health`)
   assert.equal(fs.existsSync(path.join(runtimeDir, 'daemon.json')), false)
+})
+
+// D68: with a user manager, a background start runs the agent as a user
+// service with a private settings file, so it outlives the session that ran
+// the launcher and comes back at boot.
+test('background start runs the agent as a user service with a private settings file', { skip: process.platform !== 'linux' }, async () => {
+  const port = await freePort()
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-service-home-'))
+  const systemd = fakeSystemd({ linger: true })
+  const agent = serviceAgent()
+  const env = {
+    ...launcherTestEnv,
+    ...systemd.env,
+    HOME: home,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+    HOST_MCP_PORT: String(port),
+    HOST_MCP_BIND_HOST: '127.0.0.1',
+    FAKE_ENV_REPORT: agent.report,
+    OPUTE_REMOTE_AGENT_ID: 'test-service-identity',
+    MCP_AUTH_TOKEN: 'service-secret',
+    OPUTE_MCP_URL: 'https://platform.example/mcp',
+    CLOUDFLARE_API_BASE: 'https://cloudflare.example/client/v4',
+    NO_PROXY: '127.0.0.1,localhost',
+    OPUTE_HOST_AGENT_INSTANCE_ROOT: path.join(home, 'instance'),
+    UNRELATED_SHELL_SECRET: 'must-not-persist',
+  }
+  const started = await execFileAsync(process.execPath, [indexPath, 'start', '--background', '--allow-mutations'], { env, timeout: 20_000 })
+  assert.equal(started.stdout.trim(), `http://127.0.0.1:${port}/mcp`)
+  assert.doesNotMatch(started.stderr, /enable-linger/)
+
+  // The default runtime directory owns the plain names.
+  const unitPath = systemd.unit('opute-host-agent.service')
+  const settingsPath = systemd.settings('agent.env')
+  const unit = fs.readFileSync(unitPath, 'utf8')
+  assert.match(unit.split('\n')[0], /^# Written by @opute\/host-agent/)
+  assert.match(unit, new RegExp(`^ExecStart="${agent.binary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" "--transport=http" "--allow-mutations"$`, 'm'))
+  assert.match(unit, new RegExp(`^EnvironmentFile=${settingsPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'))
+  assert.match(unit, /^Restart=on-failure$/m)
+  assert.match(unit, /^WantedBy=default\.target$/m)
+  assert.match(unit, new RegExp(`^StandardOutput=append:${path.join(home, '.cache', 'opute', 'host-agent', 'standalone', 'daemon.log').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'))
+  assert.equal(fs.statSync(settingsPath).mode & 0o777, 0o600)
+  assert.equal(fs.statSync(path.dirname(settingsPath)).mode & 0o777, 0o700)
+  const settings = fs.readFileSync(settingsPath, 'utf8')
+  assert.match(settings, /^MCP_AUTH_TOKEN="service-secret"$/m)
+  assert.match(settings, /^OPUTE_REMOTE_AGENT_ID="test-service-identity"$/m)
+  assert.match(settings, /^CLOUDFLARE_API_BASE=/m)
+  assert.match(settings, /^NO_PROXY=/m)
+  assert.match(settings, /^PATH=/m)
+  assert.doesNotMatch(settings, /UNRELATED_SHELL_SECRET|OPUTE_MCP_URL|^HOME=/m)
+  assert.ok(systemd.calls().includes('--user enable opute-host-agent.service'))
+  assert.ok(systemd.calls().includes('--user restart opute-host-agent.service'))
+
+  // The agent runs from the unit, with the settings file's environment only.
+  const report = JSON.parse(fs.readFileSync(agent.report, 'utf8'))
+  assert.deepEqual(report.args, ['--transport=http', '--allow-mutations'])
+  assert.equal(report.env.MCP_AUTH_TOKEN, 'service-secret')
+  assert.equal(report.env.UNRELATED_SHELL_SECRET, undefined)
+  assert.equal(report.env.OPUTE_MCP_URL, undefined)
+  // Q7: a second agent, such as the published-package canary, keeps its
+  // instance lock and state apart from the user's own agent.
+  assert.equal(report.env.OPUTE_HOST_AGENT_INSTANCE_ROOT, path.join(home, 'instance'))
+
+  const state = JSON.parse(fs.readFileSync(path.join(home, '.cache', 'opute', 'host-agent', 'standalone', 'daemon.json'), 'utf8'))
+  assert.equal(state.mode, 'service')
+  assert.equal(state.unit, 'opute-host-agent.service')
+  const status = JSON.parse((await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 })).stdout)
+  assert.equal(status.running, true)
+  assert.equal(status.healthy, true)
+  assert.equal(status.mode, 'service')
+  assert.equal(status.startsAtBoot, true)
+  assert.equal(status.agentVersion, '9.9.9-fake')
+  assert.equal(Number.isInteger(status.pid) && status.pid > 0, true)
+
+  // An unchanged second start changes nothing.
+  const restarts = systemd.calls().filter(call => call.startsWith('--user restart')).length
+  const again = await execFileAsync(process.execPath, [indexPath, 'start', '--background', '--allow-mutations'], { env, timeout: 20_000 })
+  assert.equal(again.stdout.trim(), started.stdout.trim())
+  assert.equal(systemd.calls().filter(call => call.startsWith('--user restart')).length, restarts)
+  const statusAgain = JSON.parse((await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 })).stdout)
+  assert.equal(statusAgain.pid, status.pid)
+
+  // Changed settings rewrite the file and restart the service.
+  const rotated = await execFileAsync(process.execPath, [indexPath, 'start', '--background', '--allow-mutations'], {
+    env: { ...env, MCP_AUTH_TOKEN: 'rotated-secret' }, timeout: 20_000,
+  })
+  assert.equal(rotated.stdout.trim(), started.stdout.trim())
+  assert.equal(systemd.calls().filter(call => call.startsWith('--user restart')).length, restarts + 1)
+  assert.equal(JSON.parse(fs.readFileSync(agent.report, 'utf8')).env.MCP_AUTH_TOKEN, 'rotated-secret')
+
+  // stop removes the service, its unit and its settings file.
+  await execFileAsync(process.execPath, [indexPath, 'stop'], { env, timeout: 15_000 })
+  await waitForClosed(`http://127.0.0.1:${port}/health`)
+  assert.ok(systemd.calls().includes('--user disable --now opute-host-agent.service'))
+  assert.equal(fs.existsSync(unitPath), false)
+  assert.equal(fs.existsSync(settingsPath), false)
+  assert.equal(fs.existsSync(path.join(home, '.cache', 'opute', 'host-agent', 'standalone', 'daemon.json')), false)
+})
+
+test('a runtime directory of its own gets a unit and settings file of its own', { skip: process.platform !== 'linux' }, async () => {
+  const port = await freePort()
+  const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-service-runtime-'))
+  const systemd = fakeSystemd()
+  const agent = serviceAgent()
+  const env = {
+    ...launcherTestEnv,
+    ...systemd.env,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+    OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
+    HOST_MCP_PORT: String(port),
+    HOST_MCP_BIND_HOST: '127.0.0.1',
+  }
+  const name = `opute-host-agent-${serviceId(runtimeDir)}.service`
+  const started = await execFileAsync(process.execPath, [indexPath, 'start', '--background'], { env, timeout: 20_000 })
+  assert.equal(started.stdout.trim(), `http://127.0.0.1:${port}/mcp`)
+  assert.equal(fs.existsSync(systemd.unit(name)), true)
+  assert.equal(fs.existsSync(systemd.unit('opute-host-agent.service')), false)
+  assert.equal(fs.existsSync(systemd.settings(`agent-${serviceId(runtimeDir)}.env`)), true)
+  // Not lingering: the agent starts at login and stops at logout, and the
+  // launcher names the command that changes that, without running it.
+  assert.match(started.stderr, /loginctl enable-linger/)
+  assert.equal(systemd.calls().some(call => call.includes('linger')), false)
+  const status = JSON.parse((await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 })).stdout)
+  assert.equal(status.mode, 'service')
+  assert.equal(status.startsAtBoot, false)
+  await execFileAsync(process.execPath, [indexPath, 'stop'], { env, timeout: 15_000 })
+  await waitForClosed(`http://127.0.0.1:${port}/health`)
+  assert.equal(fs.existsSync(systemd.unit(name)), false)
+})
+
+test('background start refuses a unit of the same name it did not write', { skip: process.platform !== 'linux' }, async () => {
+  const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-foreign-unit-runtime-'))
+  const systemd = fakeSystemd()
+  const agent = serviceAgent()
+  const name = `opute-host-agent-${serviceId(runtimeDir)}.service`
+  const foreign = '[Service]\nExecStart=/usr/bin/true\n'
+  fs.mkdirSync(path.dirname(systemd.unit(name)), { recursive: true })
+  fs.writeFileSync(systemd.unit(name), foreign)
+  await assert.rejects(
+    execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
+      env: {
+        ...launcherTestEnv,
+        ...systemd.env,
+        OPUTE_HOST_AGENT_BINARY: agent.binary,
+        OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
+        HOST_MCP_PORT: String(await freePort()),
+      },
+      timeout: 20_000,
+    }),
+    error => error.code === 1 && error.stderr.includes(systemd.unit(name)) && /did not write/.test(error.stderr)
+  )
+  assert.equal(fs.readFileSync(systemd.unit(name), 'utf8'), foreign)
+  assert.equal(systemd.calls().some(call => /enable|restart/.test(call)), false)
+})
+
+test('a service that never answers health is removed', { skip: process.platform !== 'linux' }, async () => {
+  const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-failing-service-runtime-'))
+  const systemd = fakeSystemd()
+  const agent = serviceAgent()
+  const name = `opute-host-agent-${serviceId(runtimeDir)}.service`
+  await assert.rejects(
+    execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
+      env: {
+        ...launcherTestEnv,
+        ...systemd.env,
+        OPUTE_HOST_AGENT_BINARY: agent.binary,
+        OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
+        HOST_MCP_PORT: String(await freePort()),
+        FAKE_EXIT: '4',
+      },
+      timeout: 30_000,
+    }),
+    error => error.code === 1 && error.stderr.includes(path.join(runtimeDir, 'daemon.log'))
+  )
+  assert.ok(systemd.calls().includes(`--user disable --now ${name}`))
+  assert.equal(fs.existsSync(systemd.unit(name)), false)
+  assert.equal(fs.existsSync(systemd.settings(`agent-${serviceId(runtimeDir)}.env`)), false)
+  assert.equal(fs.existsSync(path.join(runtimeDir, 'daemon.json')), false)
+})
+
+test('a setting with a line break is refused before anything is written', { skip: process.platform !== 'linux' }, async () => {
+  const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-newline-runtime-'))
+  const systemd = fakeSystemd()
+  const agent = serviceAgent()
+  await assert.rejects(
+    execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
+      env: {
+        ...launcherTestEnv,
+        ...systemd.env,
+        OPUTE_HOST_AGENT_BINARY: agent.binary,
+        OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
+        HOST_MCP_PORT: String(await freePort()),
+        CLOUDFLARE_ZONE_ID: 'two\nlines',
+      },
+      timeout: 20_000,
+    }),
+    error => error.code === 1 && error.stderr.includes('CLOUDFLARE_ZONE_ID') && !error.stderr.includes('two\nlines')
+  )
+  assert.equal(fs.existsSync(systemd.unit(`opute-host-agent-${serviceId(runtimeDir)}.service`)), false)
+  assert.equal(fs.existsSync(systemd.settings(`agent-${serviceId(runtimeDir)}.env`)), false)
+})
+
+test('background start moves a daemon an earlier launcher started into the service', { skip: process.platform !== 'linux' }, async () => {
+  const port = await freePort()
+  const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-move-runtime-'))
+  const agent = serviceAgent()
+  const base = {
+    ...launcherTestEnv,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+    OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
+    HOST_MCP_PORT: String(port),
+    HOST_MCP_BIND_HOST: '127.0.0.1',
+  }
+  // An earlier launcher's daemon: a process, with state that names no mode.
+  await execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
+    env: { ...base, ...fakeSystemd({ userManager: false }).env }, timeout: 20_000,
+  })
+  const statePath = path.join(runtimeDir, 'daemon.json')
+  const earlier = JSON.parse(fs.readFileSync(statePath, 'utf8'))
+  delete earlier.mode
+  fs.writeFileSync(statePath, JSON.stringify(earlier))
+
+  const systemd = fakeSystemd()
+  const env = { ...base, ...systemd.env }
+  const moved = await execFileAsync(process.execPath, [indexPath, 'start', '--background'], { env, timeout: 30_000 })
+  assert.equal(moved.stdout.trim(), `http://127.0.0.1:${port}/mcp`)
+  assert.throws(() => process.kill(earlier.pid, 0))
+  const status = JSON.parse((await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 })).stdout)
+  assert.equal(status.mode, 'service')
+  assert.equal(status.healthy, true)
+  assert.notEqual(status.pid, earlier.pid)
+  await execFileAsync(process.execPath, [indexPath, 'stop'], { env, timeout: 15_000 })
+  await waitForClosed(`http://127.0.0.1:${port}/health`)
 })
 
 // A stand-in agent that answers --version and records every other start.
@@ -300,6 +639,7 @@ test('version names the launcher and fails when the agent binary cannot run', as
 test('status names the launcher version when no daemon runs', async () => {
   const env = {
     ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'opute-status-')),
     HOST_MCP_PORT: String(await freePort()),
   }
@@ -387,6 +727,7 @@ test('background start refuses a foreign listener without overwriting daemon sta
     execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
       env: {
         ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
         OPUTE_HOST_AGENT_BINARY: path.join(runtimeDir, 'unused-binary'),
         HOST_MCP_PORT: String(port),
         OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
@@ -411,6 +752,7 @@ test('background start fails closed for a live reused PID', { skip: process.plat
     execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
       env: {
         ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
         OPUTE_HOST_AGENT_BINARY: path.join(runtimeDir, 'unused-binary'),
         HOST_MCP_PORT: String(port),
         OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
@@ -450,6 +792,7 @@ process.on('SIGINT', stop)
   }))
   const env = {
     ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
     OPUTE_HOST_AGENT_BINARY: fakeBinary,
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
     OPUTE_STANDALONE_STATE_DIR: path.join(runtimeDir, 'state'),
@@ -485,6 +828,7 @@ test('background start refuses a dead pid when a foreign listener holds the port
     execFileAsync(process.execPath, [indexPath, 'start', '--background'], {
       env: {
         ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
         OPUTE_HOST_AGENT_BINARY: path.join(runtimeDir, 'unused-binary'),
         HOST_MCP_PORT: String(port),
         OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
@@ -507,7 +851,7 @@ test('stop refuses a live reused PID without ownership', { skip: process.platfor
   }))
   await assert.rejects(
     execFileAsync(process.execPath, [indexPath, 'stop'], {
-      env: { ...launcherTestEnv, HOST_MCP_PORT: String(port), OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir },
+      env: { ...launcherTestEnv, ...fakeSystemd({ userManager: false }).env, HOST_MCP_PORT: String(port), OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir },
       timeout: 10_000,
     }),
     error => error.stderr.includes('refusing to kill it')
@@ -538,6 +882,7 @@ process.on('SIGINT', stop)
 `, { mode: 0o700 })
   const env = {
     ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
     OPUTE_HOST_AGENT_BINARY: fakeBinary,
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
     OPUTE_STANDALONE_STATE_DIR: path.join(runtimeDir, 'state'),
@@ -587,6 +932,7 @@ wait()
 `, { mode: 0o700 })
   const env = {
     ...launcherTestEnv,
+    ...fakeSystemd({ userManager: false }).env,
     OPUTE_HOST_AGENT_BINARY: fakeBinary,
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: runtimeDir,
     OPUTE_STANDALONE_STATE_DIR: path.join(runtimeDir, 'state'),

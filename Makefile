@@ -2,7 +2,7 @@
 
 BINARY=opute-host-agent
 DIST=dist
-VERSION ?= 0.7.4
+VERSION ?= 0.7.5
 # The Host Agent is built in wunderous/opute-host-agent; this repository publishes the release set
 # pinned in release/v$(VERSION).json, unchanged. The Go agent was retired (D60); its v0.2.x releases
 # stay published.

@@ -1,7 +1,7 @@
 {
   "packageName": "@opute/host-agent",
-  "packageVersion": "0.7.4",
-  "releaseChannel": "stable",
+  "packageVersion": "0.7.5",
+  "releaseChannel": "preview",
   "catalogRevision": "sha256:04ab3f5968c4c108751e469b3f6f5f15c058bd92930ed6b16a909c599da0a02a",
   "toolCount": 139,
   "tools": [
@@ -6225,21 +6225,5 @@
         "type": "object"
       }
     }
-  ],
-  "publishedCanary": {
-    "packageVersion": "0.7.4",
-    "catalogRevision": "sha256:04ab3f5968c4c108751e469b3f6f5f15c058bd92930ed6b16a909c599da0a02a",
-    "sourceSha": "25ddc4a9f2beb050d7b2f51e20e2689df692e021",
-    "runId": 47606975384,
-    "runAttempt": 1,
-    "checks": {
-      "explicitIdentity": true,
-      "openHealth": true,
-      "invalidTokenRejected": true,
-      "authenticatedDiscovery": true,
-      "authenticatedToolsList": true,
-      "structuredGetHostInfo": true,
-      "readOnly": true
-    }
-  }
+  ]
 }

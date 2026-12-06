@@ -118,6 +118,7 @@ test('published npm launcher completes authenticated read-only first success', {
     OPUTE_HOST_AGENT_CACHE_DIR: path.join(root, 'agent-cache'),
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: path.join(root, 'runtime'),
     OPUTE_STANDALONE_STATE_DIR: path.join(root, 'state'),
+    OPUTE_HOST_AGENT_INSTANCE_ROOT: path.join(root, 'instance'),
     OPUTE_REMOTE_AGENT_ID: agentId,
     HOST_MCP_BIND_HOST: '127.0.0.1',
     HOST_MCP_PORT: String(port),

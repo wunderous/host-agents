@@ -81,7 +81,7 @@
     {
       "kind": "file",
       "path": "site/context/release-catalog.json",
-      "digest": "3257a6536df1e3c311a5d5478e809cb5b425d42f5dbc8e07d4518e6dafd474be",
+      "digest": "10a026f6c58b4e4bbe6c046c88ec32a42a3ec14b9c0a3ceb16e510d848e295b9",
       "note": "Current published package, catalog revision, and read-only canary provenance"
     },
     {
@@ -93,31 +93,31 @@
     {
       "kind": "file",
       "path": "npm/local-host-agent/package.json",
-      "digest": "24e3484076ecbf62d6941f8865f09c1cdf1fd597b9602dc74ed0404d509edd6a",
+      "digest": "31cfc05a9aa6ae7e0394c1b41839d7e19b5df5af5985d2d281f142f8ce5af286",
       "note": "Published package name and release version"
     },
     {
       "kind": "file",
       "path": "npm/local-host-agent/index.js",
-      "digest": "7e0a87fe2456ba09f570722b7b9041aa9f341a75764537976ded5839f89f5a2e",
+      "digest": "df9395b2d183d99aeb30a53f97fce7d386473f492a7dee8f39e91680079de44e",
       "note": "Launcher environment and process behavior"
     },
     {
       "kind": "file",
       "path": "npm/local-host-agent/published-readonly-canary.test.js",
-      "digest": "1293f37ec4d4ccfab5f2b50f328920a110d8c51d84f0001bd3e0065dcb80b1a5",
+      "digest": "d0511576821d913b3fde0d08121ea44b88645fefe46849cc1e704bb2fbebae06",
       "note": "Published package authentication and read-only wire proof"
     },
     {
       "kind": "file",
       "path": "npm/local-host-agent/index.test.js",
-      "digest": "7a02b403780db3ccd7f5b6769714198579f4c80dc2d0d4a81f5037e1e195efcc",
+      "digest": "b05133bf240f6db89bf1b461ca58bd9efbf347644cf8495e459728aae787ef5a",
       "note": "Launcher fails closed without canonical identity and proves daemon ownership"
     },
     {
       "kind": "file",
       "path": "site/scripts/capture-catalog.mjs",
-      "digest": "78b9a6ffd6e4052411733fde40cc467522e8499294d9f7f2fa247df7a6ca605e",
+      "digest": "58e568f55a60ce34daddd0cc86db802df03a203c95738f7291886616f5e2ff1f",
       "note": "Allowlisted runtime catalog projection"
     },
     {
@@ -141,7 +141,7 @@
     {
       "kind": "file",
       "path": "site/scripts/generate-docs.ts",
-      "digest": "80b17aca7396bffb22da08aa3bbed01f4bd86ce81501a0bb6b7d8baddc7aceec",
+      "digest": "20e34df19f84cf216a9722c18728292990f9cf7c16f481091e1da3b0a754c3f7",
       "note": "Release-aware tutorial prerequisites, launch steps, and generated reference authority"
     },
     {

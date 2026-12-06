@@ -707,7 +707,7 @@ npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} start --background
 npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} url
 npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} status
 npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} stop</code></pre>
-<p>This pins the newest published release with a passing read-only package canary. The launcher keeps the explicit identity and token in the child process. Stop the background process when you finish. The <a href="/docs/compatibility/">compatibility page</a> records verified combinations.</p>
+<p>This pins the newest published release with a passing read-only package canary. With a systemd user session, <code>start --background</code> runs the agent as the user service <code>opute-host-agent.service</code> (launcher 0.7.5 and later), which keeps running when your terminal or login ends. It keeps the identity and token in <code>~/.config/opute/launcher/agent.env</code>, mode 0600, so a restart reuses them. The service starts when you log in; <code>loginctl enable-linger</code> keeps it running without a login and starts it at boot. <code>stop</code> removes the service and that file. Without a user session, the agent runs as a process that stops with the session. The <a href="/docs/compatibility/">compatibility page</a> records verified combinations.</p>
 ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current source candidate:</strong> <code>${cloudflareProtectedPackageToken(releaseCatalog)}</code> is a preview until its published-package canary passes. The first-success and published launcher instructions above remain pinned to <code>${cloudflareProtectedPackageToken(tutorialCatalog)}</code>.</p>` : ""}
 
 <h2>Local endpoint</h2>
@@ -732,6 +732,14 @@ ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current
 <h1>Troubleshooting</h1>
 <p class="meta">Use the symptom to identify whether the server is live, the client is authenticated, and the requested provider is available.</p>
 <p>When you report a problem, include the launcher and agent versions that <code>npx @opute/host-agent version</code> prints (launcher 0.7.3 and later).</p>
+
+<h2>The agent stops when I log out, or after a reboot</h2>
+<p>Run <code>npx @opute/host-agent status</code>. With launcher 0.7.5 and later, <code>mode</code> is <code>service</code> when the agent runs as <code>opute-host-agent.service</code>, and <code>startsAtBoot</code> says whether it comes back after a reboot.</p>
+<ul>
+  <li><code>mode</code> is <code>process</code>: the launcher found no systemd user session, so the agent belongs to the session that started it. Start it again from a desktop or SSH login.</li>
+  <li><code>startsAtBoot</code> is <code>false</code>: your user does not linger, so the service runs only while you are logged in. Run <code>loginctl enable-linger</code>.</li>
+  <li>The service fails to start: its output is in <code>~/.cache/opute/host-agent/standalone/daemon.log</code>, and <code>systemctl --user status opute-host-agent.service</code> shows its state.</li>
+</ul>
 
 <h2>HTTP 401 from <code>/mcp</code></h2>
 <ol>
