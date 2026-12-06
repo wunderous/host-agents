@@ -69,7 +69,7 @@
   </ul>
   <h2>Reference</h2>
   <p><a href="/docs/versions/v0.7.4/capabilities/">Latest verified catalog — v0.7.4</a></p>
-
+  <p><a href="/docs/previews/v0.7.5/capabilities/">Preview catalog — v0.7.5</a></p>
   <ul>
     <li><a href="/docs/capabilities/">Capabilities</a></li>
     <li><a href="/docs/configuration/">Configuration</a></li>
@@ -96,6 +96,14 @@
 <h1>Troubleshooting</h1>
 <p class="meta">Use the symptom to identify whether the server is live, the client is authenticated, and the requested provider is available.</p>
 <p>When you report a problem, include the launcher and agent versions that <code>npx @opute/host-agent version</code> prints (launcher 0.7.3 and later).</p>
+
+<h2>The agent stops when I log out, or after a reboot</h2>
+<p>Run <code>npx @opute/host-agent status</code>. With launcher 0.7.5 and later, <code>mode</code> is <code>service</code> when the agent runs as <code>opute-host-agent.service</code>, and <code>startsAtBoot</code> says whether it comes back after a reboot.</p>
+<ul>
+  <li><code>mode</code> is <code>process</code>: the launcher found no systemd user session, so the agent belongs to the session that started it. Start it again from a desktop or SSH login.</li>
+  <li><code>startsAtBoot</code> is <code>false</code>: your user does not linger, so the service runs only while you are logged in. Run <code>loginctl enable-linger</code>.</li>
+  <li>The service fails to start: its output is in <code>~/.cache/opute/host-agent/standalone/daemon.log</code>, and <code>systemctl --user status opute-host-agent.service</code> shows its state.</li>
+</ul>
 
 <h2>HTTP 401 from <code>/mcp</code></h2>
 <ol>

@@ -24,16 +24,32 @@ const HEALTH_WAIT_MS = 15_000
 const WORKLOAD_SLICE = 'opute-workload.slice'
 const WORKLOAD_SLICE_UNIT = '[Unit]\nDescription=Opute killable workload slice (opute-host-resource-policy.v2)\n\n[Slice]\nMemoryHigh=10G\nMemoryMax=11G\nMemorySwapMax=1G\nCPUQuota=600%\nCPUWeight=100\nTasksMax=4096\n'
 
+// D68: with a user manager, a background start runs the agent as a user
+// unit, so it outlives the session that ran the launcher, and starts at
+// login, or at boot for a user who lingers. The unit reads the agent's
+// settings from a 0600 file, and carries this marker: the launcher rewrites
+// or removes only a unit that starts with it.
+const SERVICE_MARKER = '# Written by @opute/host-agent; "npx @opute/host-agent stop" removes it.'
+// Q3: the settings file holds the agent's own settings, never the whole
+// shell; HOME, XDG_RUNTIME_DIR and the bus come from the user manager.
+const SERVICE_ENV_PREFIXES = ['OPUTE_', 'HOST_', 'CLOUDFLARE_', 'TAILSCALE_', 'OLLAMA_']
+const SERVICE_ENV_NAMES = new Set(['MCP_AUTH_TOKEN', 'PATH', 'TMPDIR',
+  ...['HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'ALL_PROXY'].flatMap(name => [name, name.toLowerCase()])])
+
 function systemctlUser(...args) {
   const result = spawnSync('systemctl', ['--user', ...args], { stdio: 'ignore', timeout: 15_000 })
   return result.status === 0
+}
+
+function configHome() {
+  return process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config')
 }
 
 // Before a start with --allow-mutations: keep any slice systemd already
 // loads, otherwise write the agent's own and reload the user manager.
 function ensureWorkloadSlice() {
   if (systemctlUser('cat', WORKLOAD_SLICE)) return
-  const dir = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'systemd', 'user')
+  const dir = path.join(configHome(), 'systemd', 'user')
   const file = path.join(dir, WORKLOAD_SLICE)
   if (!systemctlUser('show-environment')) {
     throw new Error(`--allow-mutations needs a systemd user session: the agent runs changes in ${WORKLOAD_SLICE} and refuses them until it exists. Start from a login session, or create ${file} with:\n\n${WORKLOAD_SLICE_UNIT}\nthen run: systemctl --user daemon-reload`)
@@ -338,6 +354,9 @@ function buildAgentEnv(instanceId = '') {
         || key === 'OPUTE_HOST_AGENT_SHA256'
         || key === 'OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR'
         || key === 'OPUTE_STANDALONE_STATE_DIR'
+        // Q7 (D68): a second agent, such as the published-package canary,
+        // keeps its instance lock apart from the user's own agent.
+        || key === 'OPUTE_HOST_AGENT_INSTANCE_ROOT'
         || key === 'OPUTE_STANDALONE_ALLOW_INSECURE_DOWNLOADS'
         || key === 'OPUTE_INFRA_PROVIDER_ID'
       ) {
@@ -368,18 +387,136 @@ function agentVersion(binary) {
   return version || null
 }
 
+// Q6: one service per runtime directory. The default directory owns the
+// plain names; a directory set by OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR (a
+// test's, a canary's) gets its own, so it never touches the user's agent.
+function serviceNames() {
+  const custom = process.env.OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR
+  const id = custom ? `-${sha256(path.resolve(custom)).slice(0, 8)}` : ''
+  const unit = `opute-host-agent${id}.service`
+  return {
+    unit,
+    unitPath: path.join(configHome(), 'systemd', 'user', unit),
+    settingsPath: path.join(configHome(), 'opute', 'launcher', `agent${id}.env`),
+  }
+}
+
+function readFileOrNull(file) {
+  try { return fs.readFileSync(file, 'utf8') } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+function ownsUnit(names) {
+  const unit = readFileOrNull(names.unitPath)
+  return unit !== null && unit.startsWith(`${SERVICE_MARKER}\n`)
+}
+
+// systemd's own quoting: a quoted word with \ and " escaped, and its
+// specifier (%) and variable ($) characters doubled.
+function unitWord(value) {
+  return `"${unitPath(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '$$$$')}"`
+}
+
+function unitPath(value) {
+  return String(value).replace(/%/g, '%%')
+}
+
+function serviceUnit(binary, passthroughArgs, names, logPath) {
+  return [
+    SERVICE_MARKER,
+    '[Unit]',
+    `Description=Opute Host Agent (@opute/host-agent ${packageVersion})`,
+    '',
+    '[Service]',
+    `EnvironmentFile=${unitPath(names.settingsPath)}`,
+    `ExecStart=${[path.resolve(binary), '--transport=http', ...passthroughArgs].map(unitWord).join(' ')}`,
+    'Restart=on-failure',
+    'RestartSec=2',
+    `StandardOutput=append:${unitPath(logPath)}`,
+    `StandardError=append:${unitPath(logPath)}`,
+    '',
+    '[Install]',
+    'WantedBy=default.target',
+    '',
+  ].join('\n')
+}
+
+function serviceSettings(env) {
+  const lines = []
+  for (const key of Object.keys(env).sort()) {
+    if (!SERVICE_ENV_NAMES.has(key) && !SERVICE_ENV_PREFIXES.some(prefix => key.startsWith(prefix))) continue
+    const value = String(env[key])
+    if (/[\r\n]/.test(value)) {
+      throw new Error(`${key} contains a line break, which the agent service's settings file cannot hold; nothing was written`)
+    }
+    lines.push(`${key}="${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`)
+  }
+  return lines.join('\n') + '\n'
+}
+
+// Written whole and renamed into place, so the mode holds for a file that
+// already existed and a reader never sees half of it.
+function writeFileAtomic(file, content, mode) {
+  const temporary = `${file}.write-${process.pid}-${Date.now()}`
+  try {
+    fs.writeFileSync(temporary, content, { mode })
+    fs.chmodSync(temporary, mode)
+    fs.renameSync(temporary, file)
+  } catch (error) {
+    fs.rmSync(temporary, { force: true })
+    throw error
+  }
+}
+
+function mainPid(unit) {
+  const result = spawnSync('systemctl', ['--user', 'show', '-p', 'MainPID', '--value', unit], { encoding: 'utf8', timeout: 15_000 })
+  const pid = result.status === 0 ? Number(String(result.stdout).trim()) : 0
+  return Number.isInteger(pid) && pid > 0 ? pid : null
+}
+
+// Q4: lingering is the user's choice; the launcher only reads it.
+function lingers() {
+  const result = spawnSync('loginctl', ['show-user', os.userInfo().username, '-p', 'Linger', '--value'], { encoding: 'utf8', timeout: 15_000 })
+  return result.status === 0 && String(result.stdout).trim() === 'yes'
+}
+
+function removeService(names) {
+  systemctlUser('disable', '--now', names.unit)
+  fs.rmSync(names.unitPath, { force: true })
+  fs.rmSync(names.settingsPath, { force: true })
+  systemctlUser('daemon-reload')
+  clearDaemonState()
+}
+
+async function stopProcess(pid) {
+  process.kill(pid, 'SIGTERM')
+  const deadline = Date.now() + 10_000
+  while (Date.now() < deadline && isPidRunning(pid)) {
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  if (isPidRunning(pid)) process.kill(pid, 'SIGKILL')
+}
+
 function printUsage() {
   console.log(`Usage: opute-host-agent <command>
 
 Commands:
   start [--background|-d] [--allow-mutations]
                            Start standalone Streamable HTTP MCP (default: foreground).
+                           --background runs it as the systemd user service
+                           opute-host-agent.service, which outlives this session and
+                           starts at login (at boot when you linger: loginctl
+                           enable-linger); without a user session it runs as a
+                           process that stops with this session.
                            --allow-mutations lets MCP_AUTH_TOKEN run tools that change
                            the host; without it the agent is read-only. It also
                            creates ~/.config/systemd/user/opute-workload.slice
                            (the limits changes run under) unless one exists.
-  stop                     Stop a background daemon started by this launcher
-  status                   Show daemon/listener status, MCP URL and versions
+  stop                     Stop the background agent; removes its service
+  status                   Show daemon/listener status, MCP URL, versions, and
+                           whether it runs as a service that starts at boot
   url                      Print the MCP URL (http://127.0.0.1:3014/mcp by default)
   version, --version       Print the launcher and agent versions
 
@@ -421,8 +558,83 @@ async function startForeground(binary, passthroughArgs) {
   })
 }
 
+// D68: the agent as a user service. An unchanged start of a healthy service
+// changes nothing; otherwise the unit and settings are rewritten and the
+// service restarts, which is also how a newer launcher upgrades it.
+async function startService(binary, passthroughArgs) {
+  const names = serviceNames()
+  if (readFileOrNull(names.unitPath) !== null && !ownsUnit(names)) {
+    throw new Error(`${names.unitPath} exists and this launcher did not write it; remove or rename it, or set OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR to run another agent`)
+  }
+  const existing = readDaemonState()
+  const host = bindHost()
+  const port = mcpPort()
+  const url = mcpUrl(host, port)
+  const health = healthUrl(host, port)
+  const logPath = path.join(runtimeDir(), 'daemon.log')
+  const instanceId = existing?.mode === 'service' && existing.instanceId ? existing.instanceId : crypto.randomUUID()
+  const settings = serviceSettings(buildAgentEnv(instanceId))
+  const unit = serviceUnit(binary, passthroughArgs, names, logPath)
+  const active = systemctlUser('is-active', names.unit)
+
+  if (active && existing?.mode === 'service' && readFileOrNull(names.unitPath) === unit
+    && readFileOrNull(names.settingsPath) === settings && await probeOwnedHealth(health, instanceId)) {
+    console.log(url)
+    lingerHint(names)
+    return 0
+  }
+  // Q5: a daemon an earlier start ran as a process moves into the service,
+  // once this launcher proves it owns it.
+  if (existing && existing.mode !== 'service' && isPidRunning(existing.pid)) {
+    const existingHost = existing.host || host
+    const existingPort = existing.port || port
+    if (!existing.instanceId || !(await probeOwnedHealth(healthUrl(existingHost, existingPort), existing.instanceId))) {
+      throw new Error(`cannot prove daemon ownership for live pid ${existing.pid} at ${mcpUrl(existingHost, existingPort)}; refusing to kill it`)
+    }
+    await stopProcess(existing.pid)
+    console.error(`stopped the agent a background start ran as a process (pid ${existing.pid}); it now runs as ${names.unit}`)
+  }
+  if (existing && !active) clearDaemonState()
+  if (!active && await probeTcp(host, port)) {
+    throw new Error(`port ${port} already in use by another process; stop it or set HOST_MCP_PORT`)
+  }
+
+  const agent = agentVersion(binary)
+  fs.mkdirSync(runtimeDir(), { recursive: true, mode: 0o700 })
+  fs.mkdirSync(path.dirname(names.settingsPath), { recursive: true, mode: 0o700 })
+  fs.chmodSync(path.dirname(names.settingsPath), 0o700)
+  writeFileAtomic(names.settingsPath, settings, 0o600)
+  fs.mkdirSync(path.dirname(names.unitPath), { recursive: true })
+  writeFileAtomic(names.unitPath, unit, 0o644)
+  const state = { mode: 'service', unit: names.unit, host, port, instanceId, logPath, agentVersion: agent }
+  try {
+    if (!systemctlUser('daemon-reload') || !systemctlUser('enable', names.unit) || !systemctlUser('restart', names.unit)) {
+      throw new Error(`systemctl --user could not enable and start ${names.unit}`)
+    }
+    writeDaemonState({ ...state, pid: mainPid(names.unit), startedAt: new Date().toISOString() })
+    await waitForOwnedHealth(health, instanceId, HEALTH_WAIT_MS, () => (
+      systemctlUser('is-active', names.unit) ? null : `${names.unit} stopped before it answered health`
+    ))
+  } catch (error) {
+    removeService(names)
+    throw new Error(`failed to start the agent service: ${error.message}; its output is in ${logPath}`)
+  }
+  writeDaemonState({ ...state, pid: mainPid(names.unit), startedAt: new Date().toISOString() })
+  console.log(url)
+  lingerHint(names)
+  return 0
+}
+
+function lingerHint(names) {
+  if (lingers()) return
+  console.error(`${names.unit} starts when you log in and stops when your last session ends; to keep it running without a login and start it at boot, run: loginctl enable-linger`)
+}
+
 async function startBackground(binary, passthroughArgs) {
   const existing = readDaemonState()
+  if (existing?.mode === 'service') {
+    throw new Error(`the agent runs as the user service ${existing.unit}, which this session's user manager cannot reach; stop it from a login session first`)
+  }
   if (existing && isPidRunning(existing.pid)) {
     const existingHost = existing.host || bindHost()
     const existingPort = existing.port || mcpPort()
@@ -458,6 +670,7 @@ async function startBackground(binary, passthroughArgs) {
   child.unref()
   fs.closeSync(logFd)
   writeDaemonState({
+    mode: 'process',
     pid: child.pid,
     host,
     port,
@@ -483,6 +696,17 @@ async function startBackground(binary, passthroughArgs) {
 
 async function cmdStop() {
   const state = readDaemonState()
+  const names = serviceNames()
+  if (state?.mode === 'service' || (!state && ownsUnit(names))) {
+    if (!ownsUnit(names)) {
+      clearDaemonState()
+      console.error('standalone agent is not running')
+      return 0
+    }
+    removeService(names)
+    console.error(`stopped and removed ${names.unit}`)
+    return 0
+  }
   if (!state || !isPidRunning(state.pid)) {
     clearDaemonState()
     console.error('standalone agent is not running')
@@ -493,14 +717,7 @@ async function cmdStop() {
   if (!state.instanceId || !(await probeOwnedHealth(healthUrl(host, port), state.instanceId))) {
     throw new Error(`cannot prove daemon ownership for live pid ${state.pid}; refusing to kill it`)
   }
-  process.kill(state.pid, 'SIGTERM')
-  const deadline = Date.now() + 10_000
-  while (Date.now() < deadline && isPidRunning(state.pid)) {
-    await new Promise(resolve => setTimeout(resolve, 100))
-  }
-  if (isPidRunning(state.pid)) {
-    process.kill(state.pid, 'SIGKILL')
-  }
+  await stopProcess(state.pid)
   clearDaemonState()
   console.error(`stopped standalone agent (pid ${state.pid})`)
   return 0
@@ -512,18 +729,21 @@ async function cmdStatus() {
   const port = state?.port || mcpPort()
   const url = mcpUrl(host, port)
   const health = healthUrl(host, port)
-  const running = state ? isPidRunning(state.pid) : false
+  const service = state?.mode === 'service'
+  const running = service ? systemctlUser('is-active', state.unit) : state ? isPidRunning(state.pid) : false
   const healthy = state?.instanceId
     ? await probeOwnedHealth(health, state.instanceId)
     : false
   console.log(JSON.stringify({
     running,
     healthy,
-    pid: running ? state.pid : null,
+    pid: running ? (service ? mainPid(state.unit) : state.pid) : null,
     url,
     health,
     launcherVersion: packageVersion,
     agentVersion: running ? state.agentVersion || null : null,
+    mode: running ? (service ? 'service' : 'process') : null,
+    startsAtBoot: running && service && systemctlUser('is-enabled', state.unit) && lingers(),
   }))
   return running && healthy ? 0 : 1
 }
@@ -570,7 +790,11 @@ async function main() {
   const passthroughArgs = rest.filter(arg => arg !== '--background' && arg !== '-d')
   if (passthroughArgs.includes('--allow-mutations')) ensureWorkloadSlice()
   const binary = await resolveBinary()
-  if (background) return startBackground(binary, passthroughArgs)
+  if (background) {
+    if (systemctlUser('show-environment')) return startService(binary, passthroughArgs)
+    console.error('no systemd user session: the agent runs as a process of this session and stops when this session ends')
+    return startBackground(binary, passthroughArgs)
+  }
   return startForeground(binary, passthroughArgs)
 }
 

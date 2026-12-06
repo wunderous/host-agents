@@ -140,6 +140,7 @@ test('published npm launcher black-box canary', { skip: process.env.RUN_PUBLISHE
     OPUTE_HOST_AGENT_CACHE_DIR: path.join(root, 'agent-cache'),
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: path.join(root, 'runtime'),
     OPUTE_STANDALONE_STATE_DIR: path.join(root, 'state'),
+    OPUTE_HOST_AGENT_INSTANCE_ROOT: path.join(root, 'instance'),
     HOST_MCP_BIND_HOST: '127.0.0.1',
     HOST_MCP_PORT: String(port),
     MCP_AUTH_TOKEN: 'host-bootstrap',

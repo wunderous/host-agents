@@ -113,6 +113,8 @@ async function main() {
     OPUTE_INFRA_PROVIDER_ID: 'incus',
     OPUTE_LOCAL_HOST_AGENT_RUNTIME_DIR: path.join(runtimeDir, 'runtime'),
     OPUTE_STANDALONE_STATE_DIR: path.join(runtimeDir, 'state'),
+    // Its own instance lock, beside a Host Agent the maintainer runs (D68, Q7).
+    OPUTE_HOST_AGENT_INSTANCE_ROOT: path.join(runtimeDir, 'instance'),
     HOST_MCP_BIND_HOST: '127.0.0.1',
     HOST_MCP_PORT: String(port),
     MCP_AUTH_TOKEN: token,

@@ -66,6 +66,10 @@ npx -y @opute/host-agent start --background
 npx -y @opute/host-agent url
 ```
 
+With a systemd user session, `start --background` runs the agent as the user service
+`opute-host-agent.service`, which outlives the terminal that started it; `loginctl enable-linger`
+also starts it at boot. See the [npm README](npm/local-host-agent/README.md#running-in-the-background).
+
 For a local binary during development:
 
 ```bash

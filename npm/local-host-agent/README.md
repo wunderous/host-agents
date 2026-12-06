@@ -55,12 +55,39 @@ the message shows the slice to create by hand.
 | Command | Description |
 |---------|-------------|
 | `start` | Start standalone Streamable HTTP (foreground by default) |
-| `start --background` / `-d` | Daemonize, write pid state, print MCP URL |
+| `start --background` / `-d` | Run the agent as the systemd user service `opute-host-agent.service` and print the MCP URL; without a user session, a process that stops with this session (see below) |
 | `start --allow-mutations` | Let the `MCP_AUTH_TOKEN` bearer run tools that change the host; creates the workload slice if it is missing |
-| `stop` | Stop a background daemon started by this launcher |
-| `status` | JSON status (`running`, `healthy`, `url`, `launcherVersion`, `agentVersion`) |
+| `stop` | Stop the background agent; removes its service and its settings file |
+| `status` | JSON status (`running`, `healthy`, `url`, `launcherVersion`, `agentVersion`, `mode`, `startsAtBoot`) |
 | `url` | Print the MCP URL |
 | `version` / `--version` | Print the launcher and agent versions without starting the agent |
+
+## Running in the background
+
+With a systemd user session (a desktop or SSH login), `start --background`
+runs the agent as the user service `opute-host-agent.service`, so it keeps
+running when the terminal, login or app that started it ends. The launcher
+writes:
+
+- `~/.config/systemd/user/opute-host-agent.service`;
+- `~/.config/opute/launcher/agent.env`, mode 0600, which holds the agent's
+  identity, its token and its other settings, so a restart or a boot reuses
+  them.
+
+The service starts when you log in. To keep it running without a login and
+start it at boot, let your user linger. The launcher never changes this for
+you, and says so when you don't linger:
+
+```bash
+loginctl enable-linger
+```
+
+Running `start --background` again with the same settings changes nothing;
+with other settings, or a newer launcher, it rewrites both files and restarts
+the service. An agent an earlier launcher started as a process moves into the
+service. `stop` removes both files. Without a user session (some containers,
+WSL without systemd), the agent runs as a process that stops when the session
+ends, as before.
 
 ## Environment
 
