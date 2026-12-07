@@ -69,7 +69,7 @@
   </ul>
   <h2>Reference</h2>
   <p><a href="/docs/versions/v0.7.5/capabilities/">Latest verified catalog — v0.7.5</a></p>
-
+  <p><a href="/docs/previews/v0.8.0/capabilities/">Preview catalog — v0.8.0</a></p>
   <ul>
     <li><a href="/docs/capabilities/">Capabilities</a></li>
     <li><a href="/docs/configuration/">Configuration</a></li>
@@ -104,6 +104,16 @@
   <li><code>startsAtBoot</code> is <code>false</code>: your user does not linger, so the service runs only while you are logged in. Run <code>loginctl enable-linger</code>.</li>
   <li>The service fails to start: its output is in <code>~/.cache/opute/host-agent/standalone/daemon.log</code>, and <code>systemctl --user status opute-host-agent.service</code> shows its state.</li>
 </ul>
+
+<h2>VM tools say Incus is missing, refuse the agent, or <code>sudo</code> wants a password</h2>
+<p>The refusal names <code>npx @opute/host-agent setup</code> (agent 0.8.0 and later) when:</p>
+<ul>
+  <li><code>virtualization_stack_absent</code>: Incus is not installed;</li>
+  <li><code>... is not in incus-admin</code>: your user cannot use Incus yet;</li>
+  <li><code>... is in incus-admin, but this agent started before that</code>: the agent's service keeps the groups its user manager had at boot, so logging out and back in does not help;</li>
+  <li><code>sudo: a password is required</code> (with sudo-rs, Ubuntu 26.04's default: <code>interactive authentication is required</code>): the agent installs packages with <code>sudo -n</code>, which never asks for a password.</li>
+</ul>
+<p>Run <code>npx -y @opute/host-agent setup</code> as yourself in a terminal. It installs what is missing with your password, adds you to <code>incus-admin</code>, gives the running agent access to Incus and restarts it. Don't add a sudoers rule for the agent instead. The access <code>setup</code> gives the running agent lasts until Incus restarts or the host reboots, when a new login has the group; if Incus restarts first, run <code>setup</code> again.</p>
 
 <h2>HTTP 401 from <code>/mcp</code></h2>
 <ol>

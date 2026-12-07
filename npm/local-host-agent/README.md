@@ -57,6 +57,7 @@ the message shows the slice to create by hand.
 | `start` | Start standalone Streamable HTTP (foreground by default) |
 | `start --background` / `-d` | Run the agent as the systemd user service `opute-host-agent.service` and print the MCP URL; without a user session, a process that stops with this session (see below) |
 | `start --allow-mutations` | Let the `MCP_AUTH_TOKEN` bearer run tools that change the host; creates the workload slice if it is missing |
+| `setup` | Prepare this host once for VMs and images (see below); asks for your password through `sudo` |
 | `stop` | Stop the background agent; removes its service and its settings file |
 | `status` | JSON status (`running`, `healthy`, `url`, `launcherVersion`, `agentVersion`, `mode`, `startsAtBoot`) |
 | `url` | Print the MCP URL |
@@ -88,6 +89,28 @@ the service. An agent an earlier launcher started as a process moves into the
 service. `stop` removes both files. Without a user session (some containers,
 WSL without systemd), the agent runs as a process that stops when the session
 ends, as before.
+
+## Preparing the host
+
+VMs, containers and image builds need Incus and podman, and need you in
+the `incus-admin` group. Run this once, as yourself, in a terminal:
+
+```bash
+npx -y @opute/host-agent setup
+```
+
+`sudo` asks for your password once. `setup` then:
+
+- installs Incus from its pinned repository (its package carries the QEMU its
+  VMs run on) and podman;
+- adds you to `incus-admin`;
+- lets the running agent use Incus at once, and restarts its service, so you
+  need no logout or reboot.
+
+It writes no sudoers file and leaves no other standing grant; after it, the
+agent needs no root. Running it again is safe, and is what the agent's errors
+name when Incus is missing or refuses the agent. Don't run it with `sudo`
+yourself: it sets up the user who runs it.
 
 ## Environment
 

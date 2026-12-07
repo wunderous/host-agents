@@ -1,0 +1,22 @@
+{
+ "schemaVersion": "opute-rust-release-pin.v1",
+ "version": "0.8.0",
+ "source": {
+  "repository": "wunderous/opute-host-agent",
+  "tag": "v0.8.0",
+  "commit": "901cc3ab22e2c8ae461423661d76a3365b631293",
+  "candidate": "rust-0.8.0-rc1",
+  "evidence": "https://github.com/wunderous/opute-host-agent/blob/main/evidence/d69/README.md"
+ },
+ "assets": {
+  "host-agent-linux-x64": "3cd7a9fcbcf61f6089802b93d87d251b5bdcd29ff1f4a097b9677959b1e0ef75",
+  "host-agent-linux-x64.gz": "99e29d07cf39117da5ee371cac663cb75700152359ee2e5016b19fd1b86461cf",
+  "host-agent-linux-arm64.gz": "120626a76180789c7af9a9e11d9d0fafe8828071b7d447e65a86437f15381741",
+  "opute-provider-k3s-linux-x64": "0233a1315acf98b09f606049ad3f3715fdb23603370df7670a5ea2c966a7646f",
+  "opute-provider-cloudflare-linux-x64": "015464cdee19809bc3aafcb8f8b8dc6eebf23e4400a6152f7396d6e290562564",
+  "opute-provider-tailscale-linux-x64": "e358c75de59c4fc8b60c50a1df78e8d3c204aaad724dc90d81def0a2901ef353",
+  "SHA256SUMS": "bba12356415da5a677b6ff4ee7ef2694e38d61c3fcc9205e07a31451e27a1a83",
+  "sbom.cdx.json": "d37389f01db1f65bda55b3b03f01444d082f4896566a073615a56e1265ee07f6",
+  "sbom.cdx.json.sha256": "650f03cadd9fa571fdefb23c177b1a98441aa9318ccea54a29e46b87c3a4bdd4"
+ }
+}

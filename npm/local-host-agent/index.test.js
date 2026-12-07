@@ -151,6 +151,48 @@ process.on('SIGINT', stop)
   return { binary, report: path.join(dir, 'report.json') }
 }
 
+// D69: a fake `sudo` first on PATH. It reports its arguments, whether its
+// stdin is the launcher's own, and the agent identity it was given, prints a
+// line as the agent's setup would, and exits with FAKE_SUDO_EXIT.
+function fakeSudo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-fake-sudo-'))
+  const bin = path.join(dir, 'bin')
+  const report = path.join(dir, 'report.json')
+  fs.mkdirSync(bin)
+  fs.writeFileSync(path.join(bin, 'sudo'), `#!${process.execPath}
+const fs = require('node:fs')
+fs.writeFileSync(${JSON.stringify(report)}, JSON.stringify({
+  args: process.argv.slice(2),
+  stdin: fs.readFileSync(0, 'utf8'),
+  identity: process.env.OPUTE_REMOTE_AGENT_ID || null,
+  token: process.env.MCP_AUTH_TOKEN || null,
+}))
+console.log('{"incusAdmin": "fake"}')
+process.exit(Number(process.env.FAKE_SUDO_EXIT || 0))
+`, { mode: 0o755 })
+  return {
+    path: bin,
+    called: () => fs.existsSync(report),
+    report: () => JSON.parse(fs.readFileSync(report, 'utf8')),
+  }
+}
+
+// Runs `setup` as a terminal would: `input` is what the user types.
+async function runSetup(env, input = '') {
+  const child = require('node:child_process').spawn(process.execPath, [indexPath, 'setup'], { env })
+  let stdout = ''
+  let stderr = ''
+  child.stdout.on('data', chunk => { stdout += chunk })
+  child.stderr.on('data', chunk => { stderr += chunk })
+  child.stdin.end(input)
+  const code = await new Promise(resolve => child.on('exit', resolve))
+  return { code, stdout, stderr }
+}
+
+function canUnshareRoot() {
+  return require('node:child_process').spawnSync('unshare', ['-r', 'true']).status === 0
+}
+
 // A stand-in agent for foreground starts: records that it ran, then exits.
 function markerBinary() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-marker-agent-'))
@@ -468,6 +510,100 @@ test('background start runs the agent as a user service with a private settings 
   assert.equal(fs.existsSync(unitPath), false)
   assert.equal(fs.existsSync(settingsPath), false)
   assert.equal(fs.existsSync(path.join(home, '.cache', 'opute', 'host-agent', 'standalone', 'daemon.json')), false)
+})
+
+test('setup runs the agent setup with sudo in the terminal and restarts the service', { skip: process.platform !== 'linux' }, async () => {
+  const port = await freePort()
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-setup-home-'))
+  const systemd = fakeSystemd({ linger: true })
+  const sudo = fakeSudo()
+  const agent = serviceAgent()
+  const env = {
+    ...launcherTestEnv,
+    ...systemd.env,
+    PATH: `${sudo.path}${path.delimiter}${systemd.env.PATH}`,
+    HOME: home,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+    HOST_MCP_PORT: String(port),
+    HOST_MCP_BIND_HOST: '127.0.0.1',
+    OPUTE_REMOTE_AGENT_ID: 'test-setup-identity',
+    MCP_AUTH_TOKEN: 'setup-secret',
+  }
+  await execFileAsync(process.execPath, [indexPath, 'start', '--background'], { env, timeout: 20_000 })
+  const before = JSON.parse((await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 })).stdout)
+  const restarts = systemd.calls().filter(call => call === '--user restart opute-host-agent.service').length
+
+  // The password goes to sudo on the terminal; the launcher never reads it.
+  const { code, stdout, stderr } = await runSetup(env, 'typed-password\n')
+  assert.equal(code, 0, stderr)
+
+  const report = sudo.report()
+  assert.deepEqual(report.args, [path.resolve(agent.binary), 'setup', '--user', os.userInfo().username])
+  assert.equal(report.stdin, 'typed-password\n')
+  assert.equal(report.identity, null)
+  assert.equal(report.token, null)
+  assert.match(stdout, /"incusAdmin": "fake"/)
+  assert.equal(systemd.calls().filter(call => call === '--user restart opute-host-agent.service').length, restarts + 1)
+  assert.match(stderr, /restarted opute-host-agent\.service/)
+  const after = JSON.parse((await execFileAsync(process.execPath, [indexPath, 'status'], { env, timeout: 10_000 })).stdout)
+  assert.equal(after.healthy, true)
+  assert.notEqual(after.pid, before.pid)
+  // No standing grant: setup writes nothing of its own.
+  assert.deepEqual(fs.readdirSync(path.join(systemd.env.XDG_CONFIG_HOME, 'opute', 'launcher')), ['agent.env'])
+
+  await execFileAsync(process.execPath, [indexPath, 'stop'], { env, timeout: 15_000 })
+})
+
+test('setup fails with the exit code of sudo and restarts nothing', { skip: process.platform !== 'linux' }, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-setup-home-'))
+  const systemd = fakeSystemd()
+  const sudo = fakeSudo()
+  const agent = serviceAgent()
+  const env = {
+    ...launcherTestEnv,
+    ...systemd.env,
+    PATH: `${sudo.path}${path.delimiter}${systemd.env.PATH}`,
+    HOME: home,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+    FAKE_SUDO_EXIT: '3',
+  }
+  const failed = await runSetup(env)
+  assert.equal(failed.code, 3)
+  assert.match(failed.stderr, /setup did not finish/)
+  assert.ok(sudo.called())
+  assert.equal(systemd.calls().some(call => call.startsWith('--user restart')), false)
+})
+
+test('setup with no agent running says how to start one', { skip: process.platform !== 'linux' }, async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'opute-setup-home-'))
+  const systemd = fakeSystemd()
+  const sudo = fakeSudo()
+  const agent = serviceAgent()
+  const env = {
+    ...launcherTestEnv,
+    ...systemd.env,
+    PATH: `${sudo.path}${path.delimiter}${systemd.env.PATH}`,
+    HOME: home,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+  }
+  const done = await runSetup(env)
+  assert.equal(done.code, 0, done.stderr)
+  assert.match(done.stderr, /start --background/)
+  assert.equal(systemd.calls().some(call => call.startsWith('--user restart')), false)
+})
+
+test('setup refuses to run as root', { skip: process.platform !== 'linux' || !canUnshareRoot() }, async () => {
+  const sudo = fakeSudo()
+  const agent = serviceAgent()
+  const env = {
+    ...launcherTestEnv,
+    PATH: `${sudo.path}${path.delimiter}${process.env.PATH}`,
+    OPUTE_HOST_AGENT_BINARY: agent.binary,
+  }
+  const failed = await execFileAsync('unshare', ['-r', process.execPath, indexPath, 'setup'], { env, timeout: 20_000 }).then(() => null, error => error)
+  assert.ok(failed, 'setup as root should fail')
+  assert.match(failed.stderr, /as yourself, without sudo/)
+  assert.equal(sudo.called(), false)
 })
 
 test('a runtime directory of its own gets a unit and settings file of its own', { skip: process.platform !== 'linux' }, async () => {
