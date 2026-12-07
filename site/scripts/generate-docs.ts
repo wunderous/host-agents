@@ -710,6 +710,11 @@ npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} stop</code></pre>
 <p>This pins the newest published release with a passing read-only package canary. With a systemd user session, <code>start --background</code> runs the agent as the user service <code>opute-host-agent.service</code> (launcher 0.7.5 and later), which keeps running when your terminal or login ends. It keeps the identity and token in <code>~/.config/opute/launcher/agent.env</code>, mode 0600, so a restart reuses them. The service starts when you log in; <code>loginctl enable-linger</code> keeps it running without a login and starts it at boot. <code>stop</code> removes the service and that file. Without a user session, the agent runs as a process that stops with the session. The <a href="/docs/compatibility/">compatibility page</a> records verified combinations.</p>
 ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current source candidate:</strong> <code>${cloudflareProtectedPackageToken(releaseCatalog)}</code> is a preview until its published-package canary passes. The first-success and published launcher instructions above remain pinned to <code>${cloudflareProtectedPackageToken(tutorialCatalog)}</code>.</p>` : ""}
 
+<h2>Prepare the host for VMs</h2>
+<p>VM, cluster and image tools need Incus and podman, and need you in the <code>incus-admin</code> group. With launcher 0.8.0 and later, run this once, as yourself, in a terminal:</p>
+<pre><code>npx -y ${cloudflareProtectedPackageToken(tutorialCatalog)} setup</code></pre>
+<p><code>sudo</code> asks for your password once. <code>setup</code> installs Incus from its pinned repository (its package carries the QEMU its VMs run on) and podman, adds you to <code>incus-admin</code>, and restarts the background agent so it can use Incus at once, with no logout or reboot. It leaves no sudoers file or other standing grant, so the agent itself never needs root. Running it again is safe, and the agent's errors name it whenever Incus is missing or refuses the agent. Don't run it with <code>sudo</code> yourself: it sets up the user who runs it.</p>
+
 <h2>Local endpoint</h2>
 <p>The agent has one profile: it listens on <code>127.0.0.1:3014</code>, and callers are read-only by default. Set <code>HOST_MCP_BIND_HOST</code> and <code>HOST_MCP_PORT</code> when needed. Keep a local tutorial on loopback and use the same port in the agent URL and client configuration.</p>
 
@@ -740,6 +745,16 @@ ${releaseCatalog.releaseChannel === "preview" ? `<p class="meta"><strong>Current
   <li><code>startsAtBoot</code> is <code>false</code>: your user does not linger, so the service runs only while you are logged in. Run <code>loginctl enable-linger</code>.</li>
   <li>The service fails to start: its output is in <code>~/.cache/opute/host-agent/standalone/daemon.log</code>, and <code>systemctl --user status opute-host-agent.service</code> shows its state.</li>
 </ul>
+
+<h2>VM tools say Incus is missing, refuse the agent, or <code>sudo</code> wants a password</h2>
+<p>The refusal names <code>npx @opute/host-agent setup</code> (agent 0.8.0 and later) when:</p>
+<ul>
+  <li><code>virtualization_stack_absent</code>: Incus is not installed;</li>
+  <li><code>... is not in incus-admin</code>: your user cannot use Incus yet;</li>
+  <li><code>... is in incus-admin, but this agent started before that</code>: the agent's service keeps the groups its user manager had at boot, so logging out and back in does not help;</li>
+  <li><code>sudo: a password is required</code> (with sudo-rs, Ubuntu 26.04's default: <code>interactive authentication is required</code>): the agent installs packages with <code>sudo -n</code>, which never asks for a password.</li>
+</ul>
+<p>Run <code>npx -y @opute/host-agent setup</code> as yourself in a terminal. It installs what is missing with your password, adds you to <code>incus-admin</code>, gives the running agent access to Incus and restarts it. Don't add a sudoers rule for the agent instead. The access <code>setup</code> gives the running agent lasts until Incus restarts or the host reboots, when a new login has the group; if Incus restarts first, run <code>setup</code> again.</p>
 
 <h2>HTTP 401 from <code>/mcp</code></h2>
 <ol>

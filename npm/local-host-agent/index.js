@@ -514,6 +514,10 @@ Commands:
                            the host; without it the agent is read-only. It also
                            creates ~/.config/systemd/user/opute-workload.slice
                            (the limits changes run under) unless one exists.
+  setup                    Prepare this host once, as yourself: installs Incus and
+                           podman with sudo, which asks for your password, adds you to
+                           incus-admin, and restarts the background agent so it can
+                           use Incus at once. Safe to run again; leaves no sudo grant.
   stop                     Stop the background agent; removes its service
   status                   Show daemon/listener status, MCP URL, versions, and
                            whether it runs as a service that starts at boot
@@ -748,6 +752,46 @@ async function cmdStatus() {
   return running && healthy ? 0 : 1
 }
 
+// D69: the host's privileged steps, run once by the user with their own
+// password. sudo asks on this terminal; the launcher never sees the password,
+// gives the agent's setup no identity or token, and leaves no standing grant.
+async function cmdSetup() {
+  if (process.getuid && process.getuid() === 0) {
+    throw new Error('run `npx @opute/host-agent setup` as yourself, without sudo: it asks for your password itself, and sets up the user who runs it')
+  }
+  const binary = path.resolve(await resolveBinary())
+  const user = os.userInfo().username
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) {
+    if (key === 'MCP_AUTH_TOKEN' || key === 'OPUTE_REMOTE_AGENT_ID') delete env[key]
+  }
+  console.error(`installing Incus and podman for ${user}; sudo asks for your password`)
+  const result = spawnSync('sudo', [binary, 'setup', '--user', user], { stdio: 'inherit', env })
+  if (result.status !== 0) {
+    const why = result.error ? result.error.message : `sudo exit ${result.status ?? result.signal}`
+    console.error(`setup did not finish (${why}); nothing was restarted, and running setup again is safe`)
+    return result.status || 1
+  }
+  const state = readDaemonState()
+  const names = serviceNames()
+  if (state?.mode === 'service' && ownsUnit(names) && systemctlUser('is-active', names.unit)) {
+    const host = state.host || bindHost()
+    const port = state.port || mcpPort()
+    if (!systemctlUser('restart', names.unit)) throw new Error(`setup finished, but systemctl --user could not restart ${names.unit}`)
+    await waitForOwnedHealth(healthUrl(host, port), state.instanceId, HEALTH_WAIT_MS, () => (
+      systemctlUser('is-active', names.unit) ? null : `${names.unit} stopped before it answered health`
+    ))
+    writeDaemonState({ ...state, pid: mainPid(names.unit), startedAt: new Date().toISOString() })
+    console.error(`restarted ${names.unit}; the agent can use Incus now, with no logout`)
+  } else if (state && state.mode !== 'service' && isPidRunning(state.pid)) {
+    // Q8: a process agent already has the socket entry setup granted.
+    console.error('the running agent can use Incus now; start it again with `npx @opute/host-agent start --background` to pick up anything else')
+  } else {
+    console.error('the host is ready; start the agent with `npx @opute/host-agent start --background`')
+  }
+  return 0
+}
+
 async function cmdVersion() {
   console.log(`@opute/host-agent ${packageVersion}`)
   const binary = await resolveBinary()
@@ -780,6 +824,7 @@ async function main() {
   if (command === 'status') return cmdStatus()
   if (command === 'url') return cmdUrl()
   if (command === 'version') return cmdVersion()
+  if (command === 'setup') return cmdSetup()
   if (command !== 'start') {
     printUsage()
     throw new Error(`unknown command: ${command}`)
