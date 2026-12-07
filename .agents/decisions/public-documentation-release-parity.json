@@ -81,7 +81,7 @@
     {
       "kind": "file",
       "path": "site/context/release-catalog.json",
-      "digest": "1b39d34d36c4c4e7dfd079f5cf51a0604b137a8cca925f3ee705fb620dc5dca3",
+      "digest": "808ef35b37bb5cd9ea1bc6bef9c255cc1427b7daebce3684c7a853316b4b7b73",
       "note": "Current published package, catalog revision, and read-only canary provenance"
     },
     {
@@ -93,13 +93,13 @@
     {
       "kind": "file",
       "path": "npm/local-host-agent/package.json",
-      "digest": "31cfc05a9aa6ae7e0394c1b41839d7e19b5df5af5985d2d281f142f8ce5af286",
+      "digest": "aeefd87b565e34373356acef1f73ac4f9ae9a1e7e9bacc35742731068262cfc0",
       "note": "Published package name and release version"
     },
     {
       "kind": "file",
       "path": "npm/local-host-agent/index.js",
-      "digest": "df9395b2d183d99aeb30a53f97fce7d386473f492a7dee8f39e91680079de44e",
+      "digest": "bfdd7fa8af6915fe23bf19f989e0d8b6df589d84a7371d84170acdc55a07b957",
       "note": "Launcher environment and process behavior"
     },
     {
@@ -111,7 +111,7 @@
     {
       "kind": "file",
       "path": "npm/local-host-agent/index.test.js",
-      "digest": "b05133bf240f6db89bf1b461ca58bd9efbf347644cf8495e459728aae787ef5a",
+      "digest": "4479b14bba1239d34095464f95c00db32dbb6fc61a2f12cd48c9d72fc86a52a3",
       "note": "Launcher fails closed without canonical identity and proves daemon ownership"
     },
     {
@@ -141,7 +141,7 @@
     {
       "kind": "file",
       "path": "site/scripts/generate-docs.ts",
-      "digest": "20e34df19f84cf216a9722c18728292990f9cf7c16f481091e1da3b0a754c3f7",
+      "digest": "d0a48e6d9831503d3cf0b1605b01d6bdecfafe17c6775fdbf2b7cfd9f23eb91d",
       "note": "Release-aware tutorial prerequisites, launch steps, and generated reference authority"
     },
     {

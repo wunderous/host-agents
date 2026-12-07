@@ -69,7 +69,7 @@
   </ul>
   <h2>Reference</h2>
   <p><a href="/docs/versions/v0.7.5/capabilities/">Latest verified catalog — v0.7.5</a></p>
-
+  <p><a href="/docs/previews/v0.8.0/capabilities/">Preview catalog — v0.8.0</a></p>
   <ul>
     <li><a href="/docs/capabilities/">Capabilities</a></li>
     <li><a href="/docs/configuration/">Configuration</a></li>
@@ -113,7 +113,12 @@ npx -y <!--email_off-->@opute/host-agent@0.7.5<!--/email_off--> url
 npx -y <!--email_off-->@opute/host-agent@0.7.5<!--/email_off--> status
 npx -y <!--email_off-->@opute/host-agent@0.7.5<!--/email_off--> stop</code></pre>
 <p>This pins the newest published release with a passing read-only package canary. With a systemd user session, <code>start --background</code> runs the agent as the user service <code>opute-host-agent.service</code> (launcher 0.7.5 and later), which keeps running when your terminal or login ends. It keeps the identity and token in <code>~/.config/opute/launcher/agent.env</code>, mode 0600, so a restart reuses them. The service starts when you log in; <code>loginctl enable-linger</code> keeps it running without a login and starts it at boot. <code>stop</code> removes the service and that file. Without a user session, the agent runs as a process that stops with the session. The <a href="/docs/compatibility/">compatibility page</a> records verified combinations.</p>
+<p class="meta"><strong>Current source candidate:</strong> <code><!--email_off-->@opute/host-agent@0.8.0<!--/email_off--></code> is a preview until its published-package canary passes. The first-success and published launcher instructions above remain pinned to <code><!--email_off-->@opute/host-agent@0.7.5<!--/email_off--></code>.</p>
 
+<h2>Prepare the host for VMs</h2>
+<p>VM, cluster and image tools need Incus and podman, and need you in the <code>incus-admin</code> group. With launcher 0.8.0 and later, run this once, as yourself, in a terminal:</p>
+<pre><code>npx -y <!--email_off-->@opute/host-agent@0.7.5<!--/email_off--> setup</code></pre>
+<p><code>sudo</code> asks for your password once. <code>setup</code> installs Incus from its pinned repository (its package carries the QEMU its VMs run on) and podman, adds you to <code>incus-admin</code>, and restarts the background agent so it can use Incus at once, with no logout or reboot. It leaves no sudoers file or other standing grant, so the agent itself never needs root. Running it again is safe, and the agent's errors name it whenever Incus is missing or refuses the agent. Don't run it with <code>sudo</code> yourself: it sets up the user who runs it.</p>
 
 <h2>Local endpoint</h2>
 <p>The agent has one profile: it listens on <code>127.0.0.1:3014</code>, and callers are read-only by default. Set <code>HOST_MCP_BIND_HOST</code> and <code>HOST_MCP_PORT</code> when needed. Keep a local tutorial on loopback and use the same port in the agent URL and client configuration.</p>
