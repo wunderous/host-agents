@@ -117,7 +117,7 @@ npx -y <!--email_off-->@opute/host-agent@0.7.5<!--/email_off--> stop</code></pre
 
 <h2>Prepare the host for VMs</h2>
 <p>VM, cluster and image tools need Incus and podman, and need you in the <code>incus-admin</code> group. With launcher 0.8.0 and later, run this once, as yourself, in a terminal:</p>
-<pre><code>npx -y <!--email_off-->@opute/host-agent@0.7.5<!--/email_off--> setup</code></pre>
+<pre><code>npx -y <!--email_off-->@opute/host-agent<!--/email_off--> setup</code></pre>
 <p><code>sudo</code> asks for your password once. <code>setup</code> installs Incus from its pinned repository (its package carries the QEMU its VMs run on) and podman, adds you to <code>incus-admin</code>, and restarts the background agent so it can use Incus at once, with no logout or reboot. It leaves no sudoers file or other standing grant, so the agent itself never needs root. Running it again is safe, and the agent's errors name it whenever Incus is missing or refuses the agent. Don't run it with <code>sudo</code> yourself: it sets up the user who runs it.</p>
 
 <h2>Local endpoint</h2>
